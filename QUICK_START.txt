@@ -1,0 +1,174 @@
+╔════════════════════════════════════════════════════════════════════════════╗
+║                 IMOBILIARE READER - QUICK START GUIDE                      ║
+║                     ✅ ALL SYSTEMS OPERATIONAL ✅                          ║
+╚════════════════════════════════════════════════════════════════════════════╝
+
+📋 WHAT IS THIS APP?
+════════════════════════════════════════════════════════════════════════════
+This application:
+✓ Reads property links from input.txt
+✓ Extracts property details (ID, city, region, rooms, description)
+✓ Saves all data to child_links.xlsx
+✓ Provides an interactive HTML viewer for browsing properties
+✓ Allows you to categorize properties as "Important" or "Trash"
+
+WORKFLOW FOLDERS
+  collection: scraping, input, configuration, parsing and extraction tests
+  viewer: HTML pages, generators, save server, viewer tests and Important.xlsx
+  Shared child_links.xlsx and Trash.xlsx remain in the project root.
+  Run documented commands from the project root.
+
+RUN FILES (PowerShell, from the project root)
+  .\collection\run.ps1  - Extract, parse and regenerate the property viewer
+  .\viewer\run.ps1      - Start missing services and open the viewer
+  Keep the viewer terminal open. Press Enter to stop services it started.
+  Collection overwrites child_links.xlsx; close Excel before running it.
+
+🚀 QUICK START (3 STEPS)
+════════════════════════════════════════════════════════════════════════════
+
+Step 1: SERVERS ARE ALREADY RUNNING ✅
+   • API Server on port 5000
+   • HTTP Server on port 8080
+
+Step 2: OPEN YOUR BROWSER
+   → Go to: http://localhost:8080/viewer/property_viewer.html
+
+Step 3: USE THE VIEWER
+   • Browse through properties using Previous/Next buttons
+   • Click "Star Important" to save to Important.xlsx
+   • Click "Trash Delete" to save to Trash.xlsx
+   • Use Arrow keys (← →) for quick navigation
+
+IMPORTANT PROPERTIES VIEWER
+    → Go to: http://localhost:8080/viewer/important_viewer.html
+    • Use the viewer links to switch between all properties and Important.
+    • Browse the live contents of Important.xlsx with Previous and Next.
+    • Delete moves the entire selected row to Trash.xlsx.
+    • Refresh list reloads changes made elsewhere.
+    • Restart property_saver_server.py after updating the application.
+    • Close Excel if it locks either workbook. If a move is not confirmed,
+      check both workbooks before retrying.
+
+
+💡 FEATURES
+════════════════════════════════════════════════════════════════════════════
+
+Navigation:
+  • Previous/Next buttons - Browse through properties
+  • Arrow Keys (← →) - Keyboard navigation
+  • Go to Row - Jump to specific property
+  • Property Counter - Shows current position
+
+Property Management:
+  ⭐ Star Important - Saves to Important.xlsx
+  🗑️  Trash Delete - Saves to Trash.xlsx
+  🔗 Copy Link - Copy property URL to clipboard
+  🔗 Open in New Tab - Open in browser
+  🔄 Reload - Refresh the iframe view
+
+Property Information Display:
+  • Row number in spreadsheet
+  • Unique Property ID
+  • Property Type (casa, apartament, etc.)
+  • Location (City and Region)
+  • Number of Rooms
+  • Full Description
+  • Child Link (source URL)
+  • Access Status (Accessible or Blocked by CAPTCHA)
+
+
+📊 DATA STRUCTURE
+════════════════════════════════════════════════════════════════════════════
+
+Main Database:
+  📁 child_links.xlsx
+     └─ Contains: ID, City, Region, Rooms, Description, Type, Links
+
+Important Properties:
+  📁 Important.xlsx
+     └─ Contains: ID, Child Link (properties you marked as important)
+
+Trash Properties:
+  📁 Trash.xlsx
+     └─ Contains: ID, Child Link (properties you marked for deletion)
+
+
+🔧 TECHNICAL DETAILS
+════════════════════════════════════════════════════════════════════════════
+
+Servers Running:
+  ✓ Flask API Server (port 5000)
+    - Handles save requests
+    - Manages Excel file writes
+    - API endpoint: POST /save
+
+  ✓ HTTP Server (port 8080)
+    - Serves HTML/CSS/JavaScript
+    - Eliminates CORS issues
+    - Main access point: http://localhost:8080
+
+API Endpoints:
+  GET  http://localhost:5000/health     → {"status": "ok"}
+  POST http://localhost:5000/save       → Saves to Excel file
+  GET  http://localhost:5000/important  → Lists Important.xlsx rows
+  POST http://localhost:5000/important/move-to-trash → Moves one row to Trash.xlsx
+
+
+🎯 KEYBOARD SHORTCUTS
+════════════════════════════════════════════════════════════════════════════
+  ← Arrow Left    = Previous Property
+  → Arrow Right   = Next Property
+  Enter           = Go to Row (in input field)
+
+
+❓ TROUBLESHOOTING
+════════════════════════════════════════════════════════════════════════════
+
+Q: Buttons appear disabled?
+A: Refresh the page. If still disabled, check if servers are running.
+
+Q: Can't connect to http://localhost:8080?
+A: Make sure HTTP server is running. Check port 8080 is not blocked.
+
+Q: Property won't load in iframe?
+A: Some websites block iframe embedding. Use "Open in New Tab" to view.
+
+Q: Save fails with error?
+A: Check that API server is running on port 5000.
+
+Q: Need to see console errors?
+A: Right-click → Inspect → Console tab (shows technical details)
+
+
+📁 IMPORTANT FILES
+════════════════════════════════════════════════════════════════════════════
+  property_viewer.html          - Main application interface
+  important_viewer.html         - Browse Important and move rows to Trash
+  property_saver_server.py      - API server (handles saves)
+  child_links.xlsx              - Database of all properties
+  Important.xlsx                - Your marked properties
+  Trash.xlsx                    - Deleted properties
+  child_link_parse_template.txt - Template for parsing IDs
+
+
+✨ NEXT STEPS
+════════════════════════════════════════════════════════════════════════════
+1. Open: http://localhost:8080/viewer/property_viewer.html
+2. Browse through properties
+3. Mark important ones → Creates Important.xlsx
+4. Mark trash → Creates Trash.xlsx
+5. Export data as needed
+
+
+📞 SUPPORT
+════════════════════════════════════════════════════════════════════════════
+For detailed information, see:
+  • SETUP_INSTRUCTIONS.md   - Complete setup guide
+  • SOLUTION_SUMMARY.md     - Technical documentation
+
+
+╔════════════════════════════════════════════════════════════════════════════╗
+║                     🎉 YOU'RE ALL SET! 🎉                                 ║
+║              Visit: http://localhost:8080/viewer/property_viewer.html             ║
+╚════════════════════════════════════════════════════════════════════════════╝

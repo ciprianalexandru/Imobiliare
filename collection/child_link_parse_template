@@ -1,0 +1,91 @@
+# Child Link Parse Template
+# This template defines how to parse the slug portion of child links
+# Format: Last segment of URL after the final "/" character
+
+# TEMPLATE STRUCTURE
+# The slug follows this pattern (separated by hyphens):
+# {property_type}-de-{action}-{location1}-[location2-...]-{rooms}-camere-{id}
+
+# PARSING RULES
+# 1. Split the slug by "-" (hyphen) delimiter
+# 2. Extract fields in this order:
+#    - property_type: First element(s) until "de" is found
+#    - action: Element after "de" and before next location
+#    - city: First location element (required)
+#    - region: Optional second location element
+#    - rooms: Element immediately before "camere" (should be a number)
+#    - camere: Literal "camere" (rooms marker)
+#    - id: Final element (numeric string after last hyphen)
+
+# COLUMN HEADERS for parsed output:
+# Parent Link | Child Link | Property Type | Action (NotNeed) | City | Region | Rooms | ID
+
+# KNOWN LOCATIONS (Used to split city and region)
+# Cities (Regions):
+# brasov (Brasov region)
+# bucuresti (Bucharest region)
+# cluj (Cluj-Napoca region)
+# sibiu (Sibiu region)
+# timisoara (Timis region)
+# constanta (Constanta region)
+# iasi (Iasi region)
+# galati (Galati region)
+#
+# Sub-regions/Districts for brasov:
+# stupini, exterior-est, exterior-vest, exterior-nord, schei, tractorul, blumana, 
+# grivitei, noua, centrul-istoric, brasovul-vechi, central, bartolomeu, scriitorilor,
+# racadau, craiter, centrul-civic
+
+# LOCATION SPLIT ALGORITHM
+# Location can be:
+#   - Single item (e.g., "cristian") = City only
+#   - Two items (e.g., "brasov-stupini") = City + Region
+#   - Multiple items (e.g., "brasov-exterior-est-mobilata") = City + Region + Descriptors
+#
+# Strategy:
+# 1. If location has only 1 part = City, Region is empty
+# 2. If location has 2+ parts = First part is City, second part is Region
+# 3. Additional parts after Region are descriptors (e.g., "mobilata") and should be ignored
+
+# EXAMPLES
+# Example 1: casa-individuala-de-vanzare-cristian-3-camere-275564914
+#   - Property Type: casa-individuala
+#   - Action: vanzare (NotNeed)
+#   - City: cristian
+#   - Region: (empty)
+#   - Rooms: 3
+#   - ID: 275564914
+
+# Example 2: casa-individuala-de-vanzare-brasov-stupini-4-camere-276217976
+#   - Property Type: casa-individuala
+#   - Action: vanzare (NotNeed)
+#   - City: brasov
+#   - Region: stupini
+#   - Rooms: 4
+#   - ID: 276217976
+
+# Example 3: casa-individuala-de-vanzare-brasov-exterior-est-mobilata-4-camere-276255269
+#   - Property Type: casa-individuala
+#   - Action: vanzare (NotNeed)
+#   - City: brasov
+#   - Region: exterior-est (or "exterior" + "est")
+#   - Rooms: 4
+#   - ID: 276255269
+#   - Note: "mobilata" is a descriptor and should not be included
+
+# ALGORITHM
+# 1. Extract the last part of URL after final "/"
+# 2. Split by "-" to get parts: [part0, part1, part2, ...]
+# 3. Find index of "camere" in parts
+# 4. Last part is ID (after "camere")
+# 5. Part before "camere" is Rooms (should be numeric)
+# 6. Find "de" position to separate property_type from rest
+# 7. After "de" is action
+# 8. Between action and "camere" is location (can be concatenated with hyphens)
+# 9. Split location into City and Region based on position and content
+
+# EDGE CASES
+# - Some slugs may have additional descriptors (e.g., "mobilata" = furnished)
+# - Location can span multiple hyphen-separated words
+# - Region can be multi-part (e.g., "exterior-est" should be kept together)
+# - Property type can be compound (casa-individuala, apartament, etc.)

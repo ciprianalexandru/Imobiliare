@@ -1,0 +1,13 @@
+{
+  "keywords": ["Imoradar24", "Imobiliare.ro"],
+  "link_texts": ["See all properties", "Vezi toate proprietatile", "Vezi toate anunturile"],
+  "url_patterns": ["^https://(www\\.)?imobiliare\\.ro/oferta/"],
+  "days_back": 7,
+  "max_emails_per_keyword": 50,
+  "skip_already_processed": true,
+  "output_file": "proprietati.xlsx",
+  "browser_channel": "msedge",
+  "delay_seconds": 3,
+  "max_items": 0,
+  "max_pages": 0
+}

@@ -1,0 +1,8 @@
+.env
+token_cache.json
+processed.json
+*.xlsx
+_*.html
+_*.txt
+__pycache__/
+.venv/

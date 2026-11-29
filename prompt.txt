@@ -1,0 +1,85 @@
+What This App Does
+This is a Real Estate Scraper for Romanian Properties (imobiliare.ro). Here's the breakdown:
+
+Main Purpose:
+Collects property listings from imobiliare.ro (Romania's largest real estate portal) and exports them to an Excel file.
+
+Key Features:
+Multiple Input Methods:
+
+Direct URLs passed as command-line arguments
+URLs from input.txt file
+Automatically extracts property links from your Hotmail/Outlook emails (via Microsoft Graph API)
+Searches emails for keywords like "Imoradar24" or "Imobiliare.ro"
+Web Scraping:
+
+Uses Playwright to open an invisible browser window (Edge by default)
+Scrapes the property listings from imobiliare.ro offer pages
+Handles pagination (follows "next page" links)
+Waits for Cloudflare challenges to resolve
+Data Extraction:
+
+Extracts property details like:
+Number of rooms
+Usable area
+Land area
+Property type
+And more...
+Excel Export:
+
+Saves all property data to proprietati.xlsx
+Creates separate sheets for item links and property details
+Saves after each URL is processed (doesn't lose work if interrupted)
+Smart Processing:
+
+Tracks processed emails to avoid duplicates
+Supports filtering by date (default: last 7 days of emails)
+Removes duplicate URLs
+Configurable delays between requests
+Configuration:
+Settings in config.json control keywords, link patterns, output file, browser delays, etc.
+
+It's essentially an automated property aggregator for real estate market research or personal property hunting! 🏠
+
+================
+work on this: read each link from input.txt and get the child links. 
+Save this child links in an excel file named child_links.xlsx. from 
+each of this child links read the id - it is the last string of this 
+link. Write this id in the same child_links.xlsx on the row as the 
+child_link. The ID is just composed of numbers and is the last item 
+between the last "-" and the end of the link.
+Create a file "child_link_parse_template" that will parse the last 
+part of the child link, from the last "/" till the end. 
+This string will be split using this template and an the items will 
+be stored on the same row as the child link.
+The child_link_parse_template.txt contains items that are not 
+needed. So items not need  will be marked with "NotNeed" in the 
+template. This items should not be stored. Template is updated.
+location should be split in 2 city and region. Sometimes region 
+does not exist. The template file used to split the string, have all 
+items.
+From each child link, get the text section below the "Descriere" 
+title and store this description as a new column in each row of each 
+child link.
+Open a child link in a custom html page and have a next and a 
+previous button.
+Add 2 new buttons. Each button will copy current child link and his 
+details like  ID, to new new xlsx files. One button named it 
+"Important", use same name for the xlsx file, the 2nd button named 
+it "Trash" and the file named it same "Trash.xlsx". Each of this 2 
+files will store the child link and the ID.
+do not copy the child link and the ID from child_links.xlsx to the 
+2 new files. Intead of copy move the child link and the ID.
+in the html page the count items should be updated if the new 2 
+buttons, important and trash are used. Also the prev button should 
+work totalCount should be update when buttons Star Important and 
+Rrsh delete are clicked.
+
+Create a new html page that can manipulate the rows from the 
+important.xlsx file. Add buttons "next" and "previous" for this. Also 
+add a delete button that move the current child link navigation and 
+his details (the whole row from trash.xlsx file) to the trash.xlsx 
+file.
+
+Split the files of the app in 2 folders depending on what workflow they 
+ belong. If files are part of booth workflow leave them were they are

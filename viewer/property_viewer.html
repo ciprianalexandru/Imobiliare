@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Viewer - Child Links Navigator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f5f5;
+            color: #333;
+            overflow: hidden;
+        }
+        
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 350px;
+            background: white;
+            border-right: 2px solid #e0e0e0;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+        
+        .sidebar-header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .sidebar-header nav a {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 8px 12px;
+            border-radius: 4px;
+            background: white;
+            color: #25205e;
+        }
+
+        .sidebar-header nav a:focus-visible {
+            outline: 3px solid #171717;
+            outline-offset: 3px;
+        }
+        
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+        
+        .property-info {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .info-item {
+            display: grid;
+            grid-template-columns: 100px 1fr;
+            gap: 10px;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 0.9em;
+        }
+        
+        .info-value {
+            color: #555;
+            word-break: break-word;
+            font-size: 0.9em;
+        }
+        
+        .description-box {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .description-box h4 {
+            color: #667eea;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+        }
+        
+        .description-text {
+            font-size: 0.85em;
+            line-height: 1.5;
+            color: #666;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+        
+        .status-badge.accessible {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .status-badge.blocked {
+            background: #ff9800;
+            color: white;
+        }
+        
+        .link-info {
+            font-family: 'Courier New', monospace;
+            font-size: 0.75em;
+            color: #0066cc;
+            word-break: break-all;
+            background: #f0f0f0;
+            padding: 8px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        
+        .action-buttons {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .btn {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #764ba2;
+        }
+        
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .btn-important {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .btn-important:hover {
+            background: #45a049;
+        }
+        
+        .btn-important:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .btn-trash {
+            background: #f44336;
+            color: white;
+        }
+        
+        .btn-trash:hover {
+            background: #da190b;
+        }
+        
+        .btn-trash:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .save-buttons-section {
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .save-buttons-section h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+        
+        .save-buttons-section .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .save-status {
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            text-align: center;
+            display: none;
+        }
+        
+        .save-status.success {
+            background: #c8e6c9;
+            color: #2e7d32;
+            display: block;
+        }
+        
+        .save-status.error {
+            background: #ffcdd2;
+            color: #c62828;
+            display: block;
+        }
+        
+        .sidebar-footer {
+            padding: 15px;
+            border-top: 2px solid #e0e0e0;
+            flex-shrink: 0;
+            background: white;
+        }
+        
+        .nav-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .nav-buttons button {
+            padding: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-buttons .prev {
+            background: #667eea;
+        }
+        
+        .nav-buttons .prev:hover:not(:disabled) {
+            background: #764ba2;
+        }
+        
+        .nav-buttons .next {
+            background: #667eea;
+        }
+        
+        .nav-buttons .next:hover:not(:disabled) {
+            background: #764ba2;
+        }
+        
+        .nav-buttons button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .counter {
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        .jump-input {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .jump-input input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        
+        .jump-input button {
+            padding: 8px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .content-header {
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        
+        .content-header h2 {
+            color: #333;
+            font-size: 1.1em;
+        }
+        
+        .content-header-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .content-header-buttons button {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .content-header-buttons .reload-btn {
+            background: #667eea;
+            color: white;
+        }
+        
+        .content-header-buttons .reload-btn:hover {
+            background: #764ba2;
+        }
+        
+        .content-frame {
+            flex: 1;
+            overflow: hidden;
+            background: white;
+        }
+        
+        .content-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .content-frame.blocked {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            color: #999;
+        }
+        
+        .blocked-message {
+            text-align: center;
+        }
+        
+        .blocked-message h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: #ff9800;
+        }
+        
+        .blocked-message p {
+            font-size: 1em;
+            margin-bottom: 20px;
+        }
+        
+        .open-external {
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1em;
+        }
+        
+        .open-external:hover {
+            background: #764ba2;
+        }
+        
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>Property Viewer</h1>
+                <p>Navigate properties and save to lists</p>
+                <nav aria-label="Viewers">
+                    <a href="important_viewer.html">View Important properties</a>
+                </nav>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="property-info">
+                    <div class="info-item">
+                        <div class="info-label">Row:</div>
+                        <div class="info-value" id="propRow">-</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">ID:</div>
+                        <div class="info-value" id="propId">-</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Type:</div>
+                        <div class="info-value" id="propType">-</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">City:</div>
+                        <div class="info-value" id="propCity">-</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Region:</div>
+                        <div class="info-value" id="propRegion">-</div>
+                    </div>
+                    
+                    <div class="info-item">
+                        <div class="info-label">Rooms:</div>
+                        <div class="info-value" id="propRooms">-</div>
+                    </div>
+                </div>
+                
+                <div class="description-box">
+                    <h4>Description</h4>
+                    <div class="description-text" id="propDescription">-</div>
+                    <div id="statusBadge"></div>
+                </div>
+                
+                <div>
+                    <label style="font-weight: bold; color: #667eea;">Child Link URL:</label>
+                    <div class="link-info" id="childLinkDisplay">-</div>
+                </div>
+                
+                <!-- SAVE BUTTONS SECTION -->
+                <div class="save-buttons-section">
+                    <h4>Save to List</h4>
+                    <div class="btn-row">
+                        <button class="btn btn-important" id="importantBtn" onclick="saveToImportant()">
+                            Important
+                        </button>
+                        <button class="btn btn-trash" id="trashBtn" onclick="saveToTrash()">
+                            Delete
+                        </button>
+                    </div>
+                    <div class="save-status" id="saveStatus"></div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="openExternal()">Open in New Tab</button>
+                    <button class="btn btn-secondary" onclick="copyLink()">Copy Link</button>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="counter">
+                    <span id="currentIndex">1</span> / <span id="totalCount">0</span>
+                </div>
+                
+                <div class="nav-buttons">
+                    <button class="prev" id="prevBtn" onclick="previousProperty()">← Prev</button>
+                    <button class="next" id="nextBtn" onclick="nextProperty()">Next →</button>
+                </div>
+                
+                <div class="jump-input">
+                    <input type="number" id="jumpInput" min="1" placeholder="Go to row...">
+                    <button onclick="jumpToRow()">Go</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="content-header">
+                <h2 id="pageTitle">Property</h2>
+                <div class="content-header-buttons">
+                    <button class="reload-btn" onclick="reloadFrame()">Reload</button>
+                </div>
+            </div>
+            
+            <div class="content-frame" id="contentFrame">
+                <iframe id="propertyFrame" title="Child Link View"></iframe>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Data
+        const properties = [{"id": "276255269", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-exterior-est-mobilata-4-camere-276255269", "type": "casa-individuala", "city": "brasov", "region": "exterior-est", "rooms": "4", "description": "No description found", "row": 2}, {"id": "276149454", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-exterior-est-4-camere-276149454", "type": "casa-individuala", "city": "brasov", "region": "exterior-est", "rooms": "4", "description": "No description found", "row": 3}, {"id": "275794511", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-brasovul-vechi-9-camere-275794511", "type": "casa-individuala", "city": "brasov", "region": "brasovul-vechi", "rooms": "9", "description": "No description found", "row": 4}, {"id": "276259571", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-exterior-est-5-camere-276259571", "type": "casa-individuala", "city": "brasov", "region": "exterior-est", "rooms": "5", "description": "No description found", "row": 5}, {"id": "275554530", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-centrul-istoric-mobilata-4-camere-1-275554530", "type": "casa-individuala", "city": "brasov", "region": "centrul-istoric", "rooms": "4", "description": "No description found", "row": 6}, {"id": "276003126", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-grivitei-mobilata-4-camere-276003126", "type": "casa-individuala", "city": "brasov", "region": "grivitei", "rooms": "4", "description": "No description found", "row": 7}, {"id": "275710318", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-grivitei-5-camere-275710318", "type": "casa-individuala", "city": "brasov", "region": "grivitei", "rooms": "5", "description": "No description found", "row": 8}, {"id": "275503085", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-tractorul-4-camere-275503085", "type": "casa-individuala", "city": "brasov", "region": "tractorul", "rooms": "4", "description": "No description found", "row": 9}, {"id": "275489182", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-blumana-5-camere-275489182", "type": "casa-individuala", "city": "brasov", "region": "blumana", "rooms": "5", "description": "No description found", "row": 10}, {"id": "275896161", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-noua-mobilata-4-camere-275896161", "type": "casa-individuala", "city": "brasov", "region": "noua", "rooms": "4", "description": "No description found", "row": 11}, {"id": "247484658", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-brasovul-vechi-mobilata-5-camere-247484658", "type": "casa-individuala", "city": "brasov", "region": "brasovul-vechi", "rooms": "5", "description": "No description found", "row": 12}, {"id": "276114751", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-bartolomeu-mobilata-6-camere-276114751", "type": "casa-individuala", "city": "brasov", "region": "bartolomeu", "rooms": "6", "description": "No description found", "row": 13}, {"id": "276086854", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-tractorul-4-camere-276086854", "type": "casa-individuala", "city": "brasov", "region": "tractorul", "rooms": "4", "description": "No description found", "row": 14}, {"id": "275744823", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-stupini-4-camere-275744823", "type": "casa-individuala", "city": "brasov", "region": "stupini", "rooms": "4", "description": "No description found", "row": 15}, {"id": "270645583", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-bartolomeu-4-camere-270645583", "type": "casa-individuala", "city": "brasov", "region": "bartolomeu", "rooms": "4", "description": "No description found", "row": 16}, {"id": "266796067", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-scriitorilor-8-camere-266796067", "type": "casa-individuala", "city": "brasov", "region": "scriitorilor", "rooms": "8", "description": "No description found", "row": 17}, {"id": "217085126", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-central-mobilata-5-camere-217085126", "type": "casa-individuala", "city": "brasov", "region": "central", "rooms": "5", "description": "No description found", "row": 18}, {"id": "275113671", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-racadau-mobilata-4-camere-275113671", "type": "casa-individuala", "city": "brasov", "region": "racadau", "rooms": "4", "description": "No description found", "row": 19}, {"id": "275700028", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-noua-mobilata-9-camere-275700028", "type": "casa-individuala", "city": "brasov", "region": "noua", "rooms": "9", "description": "No description found", "row": 20}, {"id": "275607421", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-centrul-istoric-4-camere-275607421", "type": "casa-individuala", "city": "brasov", "region": "centrul-istoric", "rooms": "4", "description": "No description found", "row": 21}, {"id": "254475430", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-brasovul-vechi-mobilata-6-camere-254475430", "type": "casa-individuala", "city": "brasov", "region": "brasovul-vechi", "rooms": "6", "description": "No description found", "row": 22}, {"id": "272430797", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-schei-4-camere-272430797", "type": "casa-individuala", "city": "brasov", "region": "schei", "rooms": "4", "description": "No description found", "row": 23}, {"id": "253185672", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-schei-6-camere-253185672", "type": "casa-individuala", "city": "brasov", "region": "schei", "rooms": "6", "description": "No description found", "row": 24}, {"id": "275513273", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-centrul-istoric-mobilata-4-camere-275513273", "type": "casa-individuala", "city": "brasov", "region": "centrul-istoric", "rooms": "4", "description": "No description found", "row": 25}, {"id": "42883160", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-central-4-camere-42883160", "type": "casa-individuala", "city": "brasov", "region": "central", "rooms": "4", "description": "No description found", "row": 26}, {"id": "275660161", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price=250000-370000&utm_campaign=alert-hourly&utm_medium=email&utm_source=alert&utm_term=cde-alerts", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-centrul-civic-4-camere-275660161", "type": "casa-individuala", "city": "brasov", "region": "centrul-civic", "rooms": "4", "description": "No description found", "row": 27}, {"id": "2606245", "parent_link": "https://www.imoradar24.ro/case-de-vanzare/judetul-brasov/brasov/4-camere?price=250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-daily&utm_term=cde-alerts", "child_link": "https://www.imoradar24.ro/oferta/casa-de-vanzare-brasov-craiter-4-camere-2606245", "type": "casa", "city": "brasov", "region": "craiter", "rooms": "4", "description": "Casa spatioasa in Craiter, pe str. Fanionului, la cateva minute de str. Harmanului. Are curte, parcare interioara si un parter renovat, gata de folosit. E aproape de centru, cu acces bun spre oras. Parter renovat, gata de folosit: - 2 camere, bucatarie, 2 bai, camara si hol - Centrala proprie, termopane, gresie si faianta - Instalatie de internet si sistem de alarma - Se preteaza pentru locuit, birou, cabinet sau salon. Spatiul e deja compartimentat, cu lavoare in incaperi, fiind o fosta clin...", "row": 28}, {"id": "2597368", "parent_link": "https://www.imoradar24.ro/case-de-vanzare/judetul-brasov/brasov/4-camere?price=250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-daily&utm_term=cde-alerts", "child_link": "https://www.imoradar24.ro/oferta/casa-de-vanzare-brasov-noua-4-camere-2597368", "type": "casa", "city": "brasov", "region": "noua", "rooms": "4", "description": "7749 Agentia Regis Imobliare va propune pentru vanzare o casa individuala in Sacele, pe Barko Etelka, la 2 minute de cartierul Noua, Brasov . Poprietatea se preda la cheie cel tarziu in aprilie 2027. Starea lucrarilor este in execu?ie: pere?ii, acoperi?ul ?i compartimentarile sunt realizate. In prezent se lucreaza la inchiderile exterioare ?i la instala?iile electrice ?i sanitare, urmand etapa finisajelor. Termenul de predare comunicat este cel tarziu aprilie 2027. Suprafata terenului este de...", "row": 29}, {"id": "2588979", "parent_link": "https://www.imoradar24.ro/case-de-vanzare/judetul-brasov/brasov/4-camere?price=250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-daily&utm_term=cde-alerts", "child_link": "https://www.imoradar24.ro/oferta/casa-de-vanzare-brasov-central-5-camere-2588979", "type": "casa", "city": "brasov", "region": "central", "rooms": "5", "description": "DESTINE IMOBILIARE VA PREZINTA ???? O proprietate cu personalitate, in inima Brasovului! Intr-o zona centrala, unde farmecul orasului se imbina cu avantajele unei proprietati individuale, va propunem spre achizitie o casa cu spatiu generos, intimitate si un potential remarcabil de valorificare. ???? Brasov Strada De Mijloc O proprietate care ofera oportunitatea de a crea un spatiu autentic, adaptat propriului stil de viata sau de a dezvolta un proiect investitional intr-o zona cu pozitionare ...", "row": 30}, {"id": "2587297", "parent_link": "https://www.imoradar24.ro/case-de-vanzare/judetul-brasov/brasov/4-camere?price=250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-daily&utm_term=cde-alerts", "child_link": "https://www.imoradar24.ro/oferta/casa-de-vanzare-brasov-grivitei-4-camere-2587297", "type": "casa", "city": "brasov", "region": "grivitei", "rooms": "4", "description": "Vand casa Brasov, singur in curte , zona Grivitei , teren 339mp , 2 corpuri de cladire. Pretabil rezidential sau comercial. Renovata complet , Primul corp de cladire : living, bucatarie, 2 dormitoare,2 bai, demisol 2 incaperi - depozit si spalatorie. Al doilea corp - apartament 2 camere si o garsoniera .", "row": 31}, {"id": "2585850", "parent_link": "https://www.imoradar24.ro/case-de-vanzare/judetul-brasov/brasov/4-camere?price=250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-daily&utm_term=cde-alerts", "child_link": "https://www.imoradar24.ro/oferta/casa-de-vanzare-brasov-stupini-4-camere-2585850", "type": "casa", "city": "brasov", "region": "stupini", "rooms": "4", "description": "COMISION 0% PENTRU CUMPARATOR.Casa premium de vanzare 4 camere, teren 670 mp, rate directe Stupini, BrasovMezGold va propune spre achizitie o casa individuala noua, aflata in constructie, situata in cartierul Stupini, pe strada Pomiculturii, intr-o zona rezidentiala linistita din Brasov.Proprietatea are o suprafata utila de 132 mp, este compartimentata in 4 camere si beneficiaza de un teren generos de 670 mp, cu deschidere la doua strazi, dintre care una asfaltata. Finalizarea constructiei es...", "row": 32}, {"id": "2579801", "parent_link": "https://www.imoradar24.ro/case-de-vanzare/judetul-brasov/brasov/4-camere?price=250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-daily&utm_term=cde-alerts", "child_link": "https://www.imoradar24.ro/oferta/casa-de-vanzare-brasov-central-4-camere-2579801", "type": "casa", "city": "brasov", "region": "central", "rooms": "4", "description": "Casa ULVIK este alegerea ideala pentru o familie in crestere: 3 dormitoare spatioase, 3 bai si o compartimentare ingenioasa, usor de intretinut si de adaptat. Construita la standard nZEB, casa este finalizata si te asteapta la vizionare.Parterul imbina livingul si zona de dining (25,8 mp) cu o bucatarie separata de 9 mp, camara, baie si camera tehnica, cu acces direct din living pe terasa de 17 mp. La etaj se afla dormitorul matrimonial de 20,2 mp cu baie proprie, alte doua dormitoare si o ba...", "row": 33}];
+        let currentIndex = 0;
+        let saveInProgress = false;
+        const API_URL = 'http://localhost:5000';
+        
+        // Initialize
+        function init() {
+            document.getElementById('totalCount').textContent = properties.length;
+            if (properties.length) displayProperty(0);
+            else showEmptyMessage();
+            
+            // Check if server is running
+            checkServerStatus();
+            
+            // Keyboard navigation
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') previousProperty();
+                if (e.key === 'ArrowRight') nextProperty();
+            });
+            
+            // Enter key in jump input
+            document.getElementById('jumpInput').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') jumpToRow();
+            });
+        }
+        
+        // Check server status
+        function checkServerStatus() {
+            fetch(API_URL + '/health', {
+                method: 'GET',
+                mode: 'cors',
+                cache: 'no-cache'
+            })
+                .then(r => r.json())
+                .then(d => {
+                    console.log('Server is running');
+                    // Enable buttons when server is confirmed running
+                    document.getElementById('importantBtn').disabled = saveInProgress || !properties.length;
+                    document.getElementById('trashBtn').disabled = saveInProgress || !properties.length;
+                })
+                .catch(e => {
+                    console.warn('Server health check failed:', e.message);
+                    // Don't disable buttons on first check - they may still work
+                    // Only disable if save actually fails
+                });
+        }
+        
+        // Display property
+        function displayProperty(index) {
+            if (index < 0 || index >= properties.length) return;
+            
+            currentIndex = index;
+            const prop = properties[index];
+            
+            // Update sidebar
+            document.getElementById('propRow').textContent = prop.row;
+            document.getElementById('propId').textContent = prop.id;
+            document.getElementById('propType').textContent = prop.type || 'N/A';
+            document.getElementById('propCity').textContent = prop.city || 'N/A';
+            document.getElementById('propRegion').textContent = prop.region || 'N/A';
+            document.getElementById('propRooms').textContent = prop.rooms || 'N/A';
+            document.getElementById('propDescription').textContent = prop.description || 'No description available';
+            
+            // Status badge
+            const isAccessible = prop.child_link.includes('imoradar24.ro');
+            const badgeHtml = isAccessible 
+                ? '<span class="status-badge accessible">Accessible</span>'
+                : '<span class="status-badge blocked">Blocked by CAPTCHA</span>';
+            document.getElementById('statusBadge').innerHTML = badgeHtml;
+            
+            // Update link display
+            document.getElementById('childLinkDisplay').textContent = prop.child_link;
+            
+            // Update page title
+            document.getElementById('pageTitle').textContent = 'Property #' + prop.row + ' - ' + (prop.city || 'Unknown');
+            
+            // Clear save status
+            document.getElementById('saveStatus').className = 'save-status';
+            
+            // Load in iframe
+            loadChildLink(prop.child_link);
+            
+            // Update counter
+            document.getElementById('currentIndex').textContent = index + 1;
+            
+            // Update button states
+            document.getElementById('prevBtn').disabled = index === 0;
+            document.getElementById('nextBtn').disabled = index === properties.length - 1;
+        }
+        
+        // Load child link in iframe
+        function loadChildLink(url) {
+            const contentFrame = document.getElementById('contentFrame');
+            if (!document.getElementById('propertyFrame')) {
+                contentFrame.innerHTML = '<iframe id="propertyFrame" title="Child Link View"></iframe>';
+            }
+            const frame = document.getElementById('propertyFrame');
+            
+            // Try to load the URL
+            frame.src = '';
+            contentFrame.classList.remove('blocked');
+            
+            // Some sites may block iframe loading
+            frame.onload = function() {
+                console.log('Frame loaded successfully');
+            };
+            
+            frame.onerror = function() {
+                console.log('Frame failed to load - site may block embedding');
+                showBlockedMessage(url);
+            };
+            
+            // Set the source
+            frame.src = url;
+            
+            // Check if content loaded after 3 seconds
+            setTimeout(() => {
+                if (!frame.isConnected || !properties[currentIndex] || properties[currentIndex].child_link !== url) return;
+                try {
+                    const doc = frame.contentDocument || frame.contentWindow.document;
+                    if (!doc || doc.body.innerHTML === '') {
+                        showBlockedMessage(url);
+                    }
+                } catch (e) {
+                    // Cross-origin - site blocked
+                    showBlockedMessage(url);
+                }
+            }, 3000);
+        }
+        
+        // Show blocked message
+        function showBlockedMessage(url) {
+            const contentFrame = document.getElementById('contentFrame');
+            const frame = document.getElementById('propertyFrame');
+            
+            if (contentFrame.classList.contains('blocked')) return;
+            
+            contentFrame.classList.add('blocked');
+            contentFrame.innerHTML = `
+                <div class="blocked-message">
+                    <h3>Cannot Load Site</h3>
+                    <p>This site has CAPTCHA protection or blocks iframe embedding.</p>
+                    <p>You can open it in a new browser window using the button below.</p>
+                    <button class="open-external" onclick="openExternal()">Open in New Tab</button>
+                </div>
+            `;
+        }
+        
+        // Save to Important
+        function saveToImportant() {
+            saveToExcel('Important.xlsx');
+        }
+        
+        // Save to Trash
+        function saveToTrash() {
+            saveToExcel('Trash.xlsx');
+        }
+        
+        // Save to Excel via API
+        function saveToExcel(filename) {
+            if (saveInProgress || !properties.length) return;
+            const prop = properties[currentIndex];
+            saveInProgress = true;
+            document.getElementById('importantBtn').disabled = true;
+            document.getElementById('trashBtn').disabled = true;
+            
+            fetch(API_URL + '/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    filename: filename,
+                    child_link: prop.child_link,
+                    id: prop.id
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success && data.removed) {
+                    const selectedProp = properties[currentIndex];
+                    const removedIndex = properties.indexOf(prop);
+                    const nextIndex = properties.slice(0, removedIndex).filter(item => String(item.id) !== String(prop.id)).length;
+                    const remaining = properties.filter(item => String(item.id) !== String(prop.id));
+                    properties.length = 0;
+                    for (const item of remaining) properties.push(item);
+                    properties.forEach((item, index) => { item.row = index + 2; });
+                    document.getElementById('totalCount').textContent = properties.length;
+                    if (!properties.length) {
+                        showEmptyMessage();
+                    } else {
+                        currentIndex = String(selectedProp.id) === String(prop.id)
+                            ? Math.min(nextIndex, properties.length - 1)
+                            : properties.indexOf(selectedProp);
+                        displayProperty(currentIndex);
+                    }
+                    showSaveStatus('Moved to ' + filename + '!', 'success');
+                } else {
+                    showSaveStatus('Error: ' + (data.error || 'Saved to ' + filename + ', but not removed from child_links.xlsx. Regenerate the viewer before retrying.'), 'error');
+                }
+            })
+            .catch(e => {
+                showSaveStatus('Failed to save: ' + e.message, 'error');
+                console.error('Save error:', e);
+            })
+            .finally(() => {
+                saveInProgress = false;
+                document.getElementById('importantBtn').disabled = !properties.length;
+                document.getElementById('trashBtn').disabled = !properties.length;
+            });
+        }
+        
+        // Generated by GitHub Copilot - Nov-29-2026
+        /** Clear the viewer and disable actions when no properties remain. */
+        function showEmptyMessage() {
+            document.getElementById('currentIndex').textContent = '0';
+            document.getElementById('pageTitle').textContent = 'All Done!';
+            for (const id of ['propRow', 'propId', 'propType', 'propCity', 'propRegion', 'propRooms', 'propDescription', 'statusBadge', 'childLinkDisplay']) {
+                document.getElementById(id).textContent = '';
+            }
+            document.getElementById('contentFrame').innerHTML = '<p>All properties have been moved to Important or Trash.</p>';
+            for (const id of ['importantBtn', 'trashBtn', 'prevBtn', 'nextBtn', 'jumpInput']) {
+                document.getElementById(id).disabled = true;
+            }
+            document.querySelectorAll('.action-buttons button, .content-header-buttons button, .jump-input button').forEach(button => { button.disabled = true; });
+        }
+        
+        // Show save status
+        function showSaveStatus(message, type) {
+            const status = document.getElementById('saveStatus');
+            status.textContent = message;
+            status.className = 'save-status ' + type;
+            
+            // Auto-hide after 3 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    status.className = 'save-status';
+                }, 3000);
+            }
+        }
+        
+        // Navigation
+        function nextProperty() {
+            if (currentIndex < properties.length - 1) {
+                displayProperty(currentIndex + 1);
+            }
+        }
+        
+        function previousProperty() {
+            if (currentIndex > 0) {
+                displayProperty(currentIndex - 1);
+            }
+        }
+        
+        function jumpToRow() {
+            const input = document.getElementById('jumpInput');
+            const row = parseInt(input.value);
+            const index = row - 2;
+            
+            if (index >= 0 && index < properties.length) {
+                displayProperty(index);
+                input.value = '';
+            } else {
+                alert('Please enter a row number between 2 and ' + (properties.length + 1));
+            }
+        }
+        
+        // Actions
+        function openExternal() {
+            const url = properties[currentIndex].child_link;
+            window.open(url, '_blank');
+        }
+        
+        function copyLink() {
+            const url = properties[currentIndex].child_link;
+            navigator.clipboard.writeText(url).then(() => {
+                showSaveStatus('Link copied to clipboard!', 'success');
+            });
+        }
+        
+        function reloadFrame() {
+            const url = properties[currentIndex].child_link;
+            const frame = document.getElementById('propertyFrame');
+            frame.src = '';
+            setTimeout(() => {
+                frame.src = url;
+            }, 100);
+        }
+        
+        // Start
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
