@@ -32,6 +32,8 @@ The **Imobiliare Reader** application:
 ## Running the Application
 
 Run commands from the project root.
+Use the PowerShell launchers below; they locate an installed Python 3 even when
+the Microsoft Store `python` alias is selected.
 
 ### Workflow folders
 
@@ -46,35 +48,20 @@ Run commands from the project root.
 ### Collect and prepare listings
 
 ```powershell
-python collection\extract_child_links.py
-python collection\parse_child_links.py
-python viewer\generate_html_viewer_v3.py
+.\collection\run.ps1
 ```
 
 Input URLs are in `collection/input.txt`. The collection scripts and viewer
 server resolve workbook locations independently of the terminal directory.
 Optional description extraction uses
-`python collection\extract_descriptions_v2.py`; its current implementation
+`py -3 collection\extract_descriptions_v2.py`; its current implementation
 requires an existing `Description` column in `child_links.xlsx`.
 
-### Option 1: Using Python Scripts
-```bash
-# Terminal 1: Start the property saver API server
-python viewer\property_saver_server.py
+### Start the viewer
 
-# Terminal 2: Start HTTP server for the viewer
-python -m http.server 8080
-
-# Then open in browser:
-http://localhost:8080/viewer/property_viewer.html
-```
-
-### Workflow launchers
-
-From PowerShell in the project root:
+From PowerShell in the project root, run:
 
 ```powershell
-.\collection\run.ps1
 .\viewer\run.ps1
 ```
 
@@ -87,7 +74,7 @@ The viewer launcher starts any missing API and web services, verifies they
 respond, and opens the browser. Keep its terminal open. Press Enter to stop
 only the services it started; existing services are left running. New web
 servers bind to loopback and serve only the viewer folder, at
-`http://localhost:8080/property_viewer.html`. An existing server serving the
+`http://127.0.0.1:8080/property_viewer.html`. An existing server serving the
 project root is also supported at `/viewer/property_viewer.html`.
 
 Use `.\viewer\run.ps1 -NoBrowser` to start the services without opening a
@@ -141,13 +128,13 @@ The property saver server exposes:
 
 ### Health Check
 ```
-GET http://localhost:5000/health
+GET http://127.0.0.1:5000/health
 Response: {"status":"ok"}
 ```
 
 ### Save Property
 ```
-POST http://localhost:5000/save
+POST http://127.0.0.1:5000/save
 Content-Type: application/json
 
 Body: {
@@ -168,7 +155,7 @@ Response: {"success": true, "message": "Saved to Important.xlsx"}
 
 ### CORS Errors
 The application is configured with proper CORS headers. If you still see CORS errors:
-1. Ensure you're accessing the HTML via `http://localhost:8080` (not `file://`)
+1. Ensure you're accessing the HTML via `http://127.0.0.1:8080` (not `file://`)
 2. Restart both servers
 
 ### Properties Not Saving
@@ -180,12 +167,12 @@ The application is configured with proper CORS headers. If you still see CORS er
 
 ### Port Numbers
 - **API Server**: 5000 (edit `API_URL` in HTML if changed)
-- **HTTP Server**: 8080 (can be changed with `python -m http.server <PORT>`)
+- **HTTP Server**: 8080 (can be changed with `py -3 -m http.server <PORT>`)
 
 ### Modify API URL
 If running server on different host/port, update this line in `property_viewer.html`:
 ```javascript
-const API_URL = 'http://localhost:5000'; // Change this URL
+const API_URL = 'http://127.0.0.1:5000'; // Change this URL
 ```
 
 ## Author Notes

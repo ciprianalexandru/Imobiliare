@@ -269,6 +269,6 @@ def health():
 
 if __name__ == '__main__':
     # Run on localhost:5000
-    print("Starting Property Saver Server on http://localhost:5000")
+    print("Starting Property Saver Server on http://127.0.0.1:5000")
     print("Server is ready to receive save requests from the HTML viewer")
     app.run(debug=False, port=5000, host='127.0.0.1', threaded=True)

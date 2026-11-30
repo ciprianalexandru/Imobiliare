@@ -2,7 +2,48 @@
 param([switch]$NoBrowser)
 
 $ErrorActionPreference = 'Stop'
-$python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$python = $null
+$pythonPrefix = @()
+$pythonCandidates = @()
+
+$pythonCommand = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($pythonCommand) {
+    $pythonCandidates += @{ Path = $pythonCommand.Source; Prefix = @() }
+}
+$pyCommand = Get-Command py -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($pyCommand) {
+    $pythonCandidates += @{ Path = $pyCommand.Source; Prefix = @('-3') }
+}
+
+$pythonInstallRoot = Join-Path $env:LocalAppData 'Programs\Python'
+if (Test-Path -LiteralPath $pythonInstallRoot) {
+    foreach ($install in (Get-ChildItem -LiteralPath $pythonInstallRoot -Directory -Filter 'Python*' | Sort-Object Name -Descending)) {
+        $installPython = Join-Path $install.FullName 'python.exe'
+        if (Test-Path -LiteralPath $installPython) {
+            $pythonCandidates += @{ Path = $installPython; Prefix = @() }
+        }
+    }
+}
+
+$pythonError = $null
+foreach ($candidate in $pythonCandidates) {
+    $candidatePrefix = $candidate.Prefix
+    try {
+        $pythonVersion = & $candidate.Path @candidatePrefix --version 2>&1
+        if ($LASTEXITCODE -eq 0 -and ($pythonVersion -join ' ') -match 'Python 3\.') {
+            $python = $candidate.Path
+            $pythonPrefix = $candidate.Prefix
+            break
+        }
+        $pythonError = $pythonVersion -join ' '
+    } catch {
+        $pythonError = $_.Exception.Message
+    }
+}
+if (-not $python) {
+    throw "Python 3 was not found or could not be started. Install Python and add it to PATH. $pythonError"
+}
+
 $startedProcesses = @()
 
 function Wait-ViewerEndpoint {
@@ -30,25 +71,27 @@ function Wait-ViewerEndpoint {
 try {
     $apiProcess = $null
     if (-not (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue)) {
-        $apiProcess = Start-Process -FilePath $python -ArgumentList @('-X', 'utf8', 'property_saver_server.py') -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru
+        $apiArguments = @($pythonPrefix) + @('-X', 'utf8', 'property_saver_server.py')
+        $apiProcess = Start-Process -FilePath $python -ArgumentList $apiArguments -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru
         $startedProcesses += $apiProcess
     }
-    $health = Wait-ViewerEndpoint -Url 'http://localhost:5000/health' -Process $apiProcess
+    $health = Wait-ViewerEndpoint -Url 'http://127.0.0.1:5000/health' -Process $apiProcess
     if (($health.Content | ConvertFrom-Json).status -ne 'ok') {
         throw 'Port 5000 is not serving the property saver API.'
     }
 
     $webProcess = $null
-    $viewerUrl = 'http://localhost:8080/property_viewer.html'
+    $viewerUrl = 'http://127.0.0.1:8080/property_viewer.html'
     if (-not (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue)) {
-        $webProcess = Start-Process -FilePath $python -ArgumentList @('-m', 'http.server', '8080', '--bind', '127.0.0.1', '--directory', '.') -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru
+        $webArguments = @($pythonPrefix) + @('-m', 'http.server', '8080', '--bind', '127.0.0.1', '--directory', '.')
+        $webProcess = Start-Process -FilePath $python -ArgumentList $webArguments -WorkingDirectory $PSScriptRoot -NoNewWindow -PassThru
         $startedProcesses += $webProcess
         $page = Wait-ViewerEndpoint -Url $viewerUrl -Process $webProcess
     } else {
         try {
             $page = Invoke-WebRequest -Uri $viewerUrl -UseBasicParsing -TimeoutSec 2
         } catch [System.Net.WebException] {
-            $viewerUrl = 'http://localhost:8080/viewer/property_viewer.html'
+            $viewerUrl = 'http://127.0.0.1:8080/viewer/property_viewer.html'
             $page = Wait-ViewerEndpoint -Url $viewerUrl
         }
     }

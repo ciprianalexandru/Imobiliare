@@ -7,7 +7,7 @@ The "Important" and "Trash" buttons now implement a **MOVE** operation instead o
 - The property count automatically **decreases**
 - Navigation buttons work correctly to show the next or previous property
 - The HTML viewer contains a snapshot of the workbook. After moves, regenerate it
-  with `python viewer\generate_html_viewer_v3.py` before reopening or refreshing it.
+  with `py -3 viewer\generate_html_viewer_v3.py` before reopening or refreshing it.
   If the server saved an entry but could not remove it from `child_links.xlsx`,
   the viewer reports an error and leaves the count unchanged.
 
@@ -220,7 +220,7 @@ END: "All Done! 🎉" (all properties moved)
 ### Count Not Decreasing
 - **Cause:** Server not removing from child_links.xlsx
 - **Solution:** 
-  1. Check API server is running: `python viewer\property_saver_server.py`
+  1. Start the API and viewer with `.\viewer\run.ps1`.
   2. Check browser console for errors (F12)
   3. Verify child_links.xlsx is not locked by another application
 
@@ -249,7 +249,7 @@ END: "All Done! 🎉" (all properties moved)
 ## Testing
 
 ### Quick Test
-1. Open: http://localhost:8080/viewer/property_viewer.html
+1. Open: http://127.0.0.1:8080/property_viewer.html
 2. Note initial count (bottom: "1 / 38")
 3. Click "Star Important"
 4. Count should change to "1 / 37"

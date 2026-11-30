@@ -12,7 +12,7 @@ The buttons were disabled because:
 ### Solution Implemented
 
 #### 1. **Started API Server**
-- Flask server running on `http://localhost:5000`
+- Flask server running on `http://127.0.0.1:5000`
 - Properly configured with CORS headers using `flask-cors`
 - Handles POST requests to save properties to Excel files
 
@@ -62,24 +62,12 @@ All endpoints tested and verified:
 
 ## 🚀 How to Use
 
-### Quick Start (Both Servers Already Running)
-1. Open browser and navigate to: **http://localhost:8080/viewer/property_viewer.html**
-2. Use Previous/Next buttons to browse properties
-3. Click **"Star Important"** to save to Important.xlsx
-4. Click **"Trash Delete"** to save to Trash.xlsx
-5. See success message below buttons confirming save
-
-### Manual Server Start (if needed)
-```bash
-# Terminal 1: Start API Server
-python viewer\property_saver_server.py
-
-# Terminal 2: Start HTTP Server
-python -m http.server 8080
-
-# Open browser
-http://localhost:8080/viewer/property_viewer.html
-```
+### Quick Start
+1. From PowerShell in the project root, run `.\viewer\run.ps1`.
+2. Keep the PowerShell window open while using the viewer.
+3. If the browser does not open automatically, navigate to **http://127.0.0.1:8080/property_viewer.html**.
+4. Use Previous/Next buttons to browse properties.
+5. Click **"Star Important"** or **"Trash Delete"** to save a property.
 
 ## 📁 Output Files Created
 

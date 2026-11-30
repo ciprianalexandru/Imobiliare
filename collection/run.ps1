@@ -2,6 +2,35 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $inputFile = Join-Path $PSScriptRoot 'input.txt'
+$pythonCommand = $null
+$pythonPrefix = @()
+$pythonError = $null
+
+foreach ($candidate in @(
+    @{ Name = 'python'; Prefix = @() },
+    @{ Name = 'py'; Prefix = @('-3') }
+)) {
+    $candidateCommand = Get-Command $candidate.Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $candidateCommand) {
+        continue
+    }
+
+    $candidatePrefix = $candidate.Prefix
+    try {
+        $pythonVersion = & $candidateCommand.Source @candidatePrefix --version 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            $pythonCommand = $candidateCommand
+            $pythonPrefix = $candidate.Prefix
+            break
+        }
+        $pythonError = $pythonVersion -join ' '
+    } catch {
+        $pythonError = $_.Exception.Message
+    }
+}
+if (-not $pythonCommand) {
+    throw "Python 3 was not found or could not be started. Install Python and add it to PATH, or install the Python launcher (py.exe). $pythonError"
+}
 
 if (-not (Test-Path -LiteralPath $inputFile)) {
     throw "Input file not found: $inputFile"
@@ -17,7 +46,7 @@ $steps = @(
     (Join-Path $projectRoot 'viewer\generate_html_viewer_v3.py')
 )
 foreach ($script in $steps) {
-    & python -X utf8 $script
+    & $pythonCommand.Source @pythonPrefix -X utf8 $script
     if ($LASTEXITCODE -ne 0) {
         throw "Workflow stopped: $script failed with exit code $LASTEXITCODE."
     }

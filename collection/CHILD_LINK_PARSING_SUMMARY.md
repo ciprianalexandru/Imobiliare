@@ -82,9 +82,9 @@ Output: {
 
 Run the complete extraction and parsing pipeline:
 ```bash
-python collection\extract_child_links.py      # Extract child links from input.txt
-python collection\parse_child_links.py        # Parse the extracted links
-python collection\display_parsed_data.py      # Verify the results
+py -3 collection\extract_child_links.py      # Extract child links from input.txt
+py -3 collection\parse_child_links.py        # Parse the extracted links
+py -3 collection\display_parsed_data.py      # Verify the results
 ```
 
 Or run extract_child_links.py which calls parse_child_links.py automatically.
