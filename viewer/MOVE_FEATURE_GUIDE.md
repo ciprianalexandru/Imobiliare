@@ -220,7 +220,7 @@ END: "All Done! 🎉" (all properties moved)
 ### Count Not Decreasing
 - **Cause:** Server not removing from child_links.xlsx
 - **Solution:** 
-  1. Start the API and viewer with `.\viewer\run.ps1`.
+  1. Start the API and viewer servers with `.\run.ps1` in the viewer folder.
   2. Check browser console for errors (F12)
   3. Verify child_links.xlsx is not locked by another application
 

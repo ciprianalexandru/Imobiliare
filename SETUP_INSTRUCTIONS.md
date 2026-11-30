@@ -57,29 +57,35 @@ Optional description extraction uses
 `py -3 collection\extract_descriptions_v2.py`; its current implementation
 requires an existing `Description` column in `child_links.xlsx`.
 
-### Start the viewer
+### Run the collection and viewer
 
-From PowerShell in the project root, run:
+1. To collect listings and regenerate the viewer data, open PowerShell in the
+   `collection` folder and run:
 
-```powershell
-.\viewer\run.ps1
-```
+   ```powershell
+   .\run.ps1
+   ```
 
-Run collection first when you want to extract new listings. It checks for
-input URLs, extracts listings, parses details and regenerates the main HTML
-viewer, stopping if a step fails. It does not run the optional description
-extractor, which currently requires an existing `Description` column.
+   This overwrites `child_links.xlsx`.
 
-The viewer launcher starts any missing API and web services, verifies they
-respond, and opens the browser. Keep its terminal open. Press Enter to stop
-only the services it started; existing services are left running. New web
-servers bind to loopback and serve only the viewer folder, at
-`http://127.0.0.1:8080/property_viewer.html`. An existing server serving the
-project root is also supported at `/viewer/property_viewer.html`.
+2. Open another PowerShell window in the `viewer` folder and start both servers:
 
-Use `.\viewer\run.ps1 -NoBrowser` to start the services without opening a
-browser. If your execution policy blocks scripts, use your organization's
-approved method to run PowerShell scripts rather than weakening the policy.
+   ```powershell
+   .\run.ps1
+   ```
+
+   Keep this window open while using the viewer.
+
+3. In a second PowerShell window, also in the `viewer` folder, open the page:
+
+   ```powershell
+   .\open-property-viewer.ps1
+   ```
+
+   It opens `http://127.0.0.1:8080/property_viewer.html`. Press Enter in the
+   server window to stop only services it started; existing services are left
+   running. If your execution policy blocks scripts, use your organization's
+   approved method to run PowerShell scripts rather than weakening the policy.
 
 ## Features
 
