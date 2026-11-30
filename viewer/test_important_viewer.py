@@ -135,6 +135,11 @@ class ImportantViewerTests(unittest.TestCase):
         self.assertEqual(len(self.read_rows('Important.xlsx')), 3)
         self.assertEqual(len(self.read_rows('Trash.xlsx')), 3)
 
+    def test_health_reports_data_folder(self):
+        """Let the launcher detect a server that uses another project's workbooks."""
+        response = self.client.get('/health', base_url='http://localhost:5000')
+        self.assertEqual(response.get_json()['data_dir'], self.directory.name)
+
     def test_untrusted_origins_and_invalid_requests_are_rejected(self):
         """Prevent cross-origin access and reject malformed selections."""
         response = self.client.get('/important', base_url='http://localhost:5000',

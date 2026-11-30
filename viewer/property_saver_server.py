@@ -265,7 +265,7 @@ def health():
     """Health check"""
     if request.method == 'OPTIONS':
         return '', 200
-    return jsonify({'status': 'ok'})
+    return jsonify({'status': 'ok', 'data_dir': str(DATA_DIR)})
 
 if __name__ == '__main__':
     # Run on localhost:5000

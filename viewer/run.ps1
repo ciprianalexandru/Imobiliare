@@ -80,8 +80,16 @@ try {
         $startedProcesses += $apiProcess
     }
     $health = Wait-ViewerEndpoint -Url 'http://127.0.0.1:5000/health' -Process $apiProcess
-    if (($health.Content | ConvertFrom-Json).status -ne 'ok') {
+    $healthData = $health.Content | ConvertFrom-Json
+    if ($healthData.status -ne 'ok') {
         throw 'Port 5000 is not serving the property saver API.'
+    }
+    # A server from another project copy would save to that copy's workbooks.
+    $expectedDataDir = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
+    $serverDataDir = if ($healthData.data_dir) { [System.IO.Path]::GetFullPath($healthData.data_dir).TrimEnd('\') } else { $null }
+    if ($serverDataDir -ne $expectedDataDir) {
+        $owner = (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+        throw "Port 5000 is used by a property saver for another folder ($(if ($serverDataDir) { $serverDataDir } else { 'unknown' })), PID $owner. Stop that process and run this launcher again."
     }
 
     $webProcess = $null

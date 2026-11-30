@@ -52,6 +52,26 @@ class TrashExclusionTests(unittest.TestCase):
         self.assertEqual(save_child_links_to_excel(self.data, self.output), 1)
         self.assertEqual(self.saved_ids(), ["456"])
 
+    def test_important_ids_are_excluded(self):
+        """Skip listings already saved to viewer/Important.xlsx."""
+        (self.output.parent / "viewer").mkdir()
+        wb = Workbook()
+        try:
+            wb.active.append(["ID", "Child Link"])
+            wb.active.append([456, "saved"])
+            wb.save(self.output.parent / "viewer" / "Important.xlsx")
+        finally:
+            wb.close()
+        self.write_trash([["ID"], ["123"]])
+        self.assertEqual(save_child_links_to_excel(self.data, self.output), 0)
+        self.assertEqual(self.saved_ids(), [])
+
+    def test_duplicate_ids_are_saved_once(self):
+        """Keep only the first listing when the same ID is extracted repeatedly."""
+        self.data.append({"parent": "other", "child": "https://example.test/again-123", "id": " 123 "})
+        self.assertEqual(save_child_links_to_excel(self.data, self.output), 2)
+        self.assertEqual(self.saved_ids(), ["123", "456"])
+
     def test_missing_trash_keeps_existing_behavior(self):
         """Save all extracted listings when no Trash workbook exists."""
         self.assertEqual(save_child_links_to_excel(self.data, self.output), 2)

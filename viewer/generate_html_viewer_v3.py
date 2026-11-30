@@ -191,12 +191,13 @@ def generate_html(properties):
         
         .action-buttons {{
             display: grid;
+            grid-template-columns: repeat(2, calc(50% - 40px));
             gap: 8px;
             margin-bottom: 15px;
         }}
         
         .btn {{
-            padding: 10px;
+            padding: 5px 10px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
@@ -308,7 +309,7 @@ def generate_html(properties):
         }}
         
         .nav-buttons button {{
-            padding: 10px;
+            padding: 5px 10px;
             border: none;
             border-radius: 4px;
             cursor: pointer;
