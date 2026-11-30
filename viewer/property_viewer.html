@@ -73,7 +73,7 @@
         
         .property-info {
             display: grid;
-            gap: 12px;
+            gap: 5px;
             margin-bottom: 20px;
         }
         
@@ -514,7 +514,7 @@
                 
                 <div class="action-buttons">
                     <button class="btn btn-primary" onclick="openExternal()">Open</button>
-                    <button class="btn btn-secondary" onclick="copyLink()">Copy Link</button>
+                    <button class="btn btn-secondary" onclick="copyLink()">Copy</button>
                 </div>
             </div>
             
@@ -552,7 +552,7 @@
     
     <script>
         // Data
-        const properties = [];
+        const properties = [{"id": "276264468", "parent_link": "https://www.imobiliare.ro/vanzare-individuale/judetul-brasov/brasov/4-camere?price%3D250000-370000&utm_medium=email&utm_source=alert&utm_campaign=alert-hourly&utm_term=cde-alerts&utm_id=without-wcta", "child_link": "https://www.imobiliare.ro/oferta/casa-individuala-de-vanzare-brasov-exterior-est-mobilata-9-camere-276264468", "type": "casa-individuala", "city": "brasov", "region": "exterior-est", "rooms": "9", "description": "N/A", "row": 2}];
         let currentIndex = 0;
         let saveInProgress = false;
         const API_URL = 'http://localhost:5000';
@@ -689,7 +689,7 @@
                     <h3>Cannot Load Site</h3>
                     <p>This site has CAPTCHA protection or blocks iframe embedding.</p>
                     <p>You can open it in a new browser window using the button below.</p>
-                    <button class="open-external" onclick="openExternal()">Open</button>
+                    <button class="open-external" onclick="openExternal()">Open in New Tab</button>
                 </div>
             `;
         }
