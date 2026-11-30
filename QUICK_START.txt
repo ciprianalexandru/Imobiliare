@@ -20,7 +20,8 @@ WORKFLOW FOLDERS
 
 RUN FILES (PowerShell, from the project root)
   .\collection\run.ps1  - Extract, parse and regenerate the property viewer
-  .\viewer\run.ps1      - Start missing services and open the viewer
+  .\viewer\run.ps1      - Regenerate the viewer from child_links.xlsx, start
+                          missing services and open it
   Keep the viewer terminal open. Press Enter to stop services it started.
   Collection overwrites child_links.xlsx; close Excel before running it.
 

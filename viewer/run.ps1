@@ -44,6 +44,12 @@ if (-not $python) {
     throw "Python 3 was not found or could not be started. Install Python and add it to PATH. $pythonError"
 }
 
+$viewerGenerator = Join-Path $PSScriptRoot 'generate_html_viewer_v3.py'
+& $python @pythonPrefix -X utf8 $viewerGenerator
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to regenerate property_viewer.html from child_links.xlsx (exit code $LASTEXITCODE)."
+}
+
 $startedProcesses = @()
 
 function Wait-ViewerEndpoint {

@@ -70,7 +70,8 @@ input URLs, extracts listings, parses details and regenerates the main HTML
 viewer, stopping if a step fails. It does not run the optional description
 extractor, which currently requires an existing `Description` column.
 
-The viewer launcher starts any missing API and web services, verifies they
+The viewer launcher regenerates `property_viewer.html` from the current
+`child_links.xlsx`, then starts any missing API and web services, verifies they
 respond, and opens the browser. Keep its terminal open. Press Enter to stop
 only the services it started; existing services are left running. New web
 servers bind to loopback and serve only the viewer folder, at
