@@ -2,24 +2,36 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $inputFile = Join-Path $PSScriptRoot 'input.txt'
-$pythonCommand = $null
+$python = $null
 $pythonPrefix = @()
-$pythonError = $null
+$pythonCandidates = @()
 
-foreach ($candidate in @(
-    @{ Name = 'python'; Prefix = @() },
-    @{ Name = 'py'; Prefix = @('-3') }
-)) {
-    $candidateCommand = Get-Command $candidate.Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $candidateCommand) {
-        continue
+$pythonCommand = Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($pythonCommand) {
+    $pythonCandidates += @{ Path = $pythonCommand.Source; Prefix = @() }
+}
+$pyCommand = Get-Command py -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($pyCommand) {
+    $pythonCandidates += @{ Path = $pyCommand.Source; Prefix = @('-3') }
+}
+
+$pythonInstallRoot = Join-Path $env:LocalAppData 'Programs\Python'
+if (Test-Path -LiteralPath $pythonInstallRoot) {
+    foreach ($install in (Get-ChildItem -LiteralPath $pythonInstallRoot -Directory -Filter 'Python*' | Sort-Object Name -Descending)) {
+        $installPython = Join-Path $install.FullName 'python.exe'
+        if (Test-Path -LiteralPath $installPython) {
+            $pythonCandidates += @{ Path = $installPython; Prefix = @() }
+        }
     }
+}
 
+$pythonError = $null
+foreach ($candidate in $pythonCandidates) {
     $candidatePrefix = $candidate.Prefix
     try {
-        $pythonVersion = & $candidateCommand.Source @candidatePrefix --version 2>&1
-        if ($LASTEXITCODE -eq 0) {
-            $pythonCommand = $candidateCommand
+        $pythonVersion = & $candidate.Path @candidatePrefix --version 2>&1
+        if ($LASTEXITCODE -eq 0 -and ($pythonVersion -join ' ') -match 'Python 3\.') {
+            $python = $candidate.Path
             $pythonPrefix = $candidate.Prefix
             break
         }
@@ -28,8 +40,8 @@ foreach ($candidate in @(
         $pythonError = $_.Exception.Message
     }
 }
-if (-not $pythonCommand) {
-    throw "Python 3 was not found or could not be started. Install Python and add it to PATH, or install the Python launcher (py.exe). $pythonError"
+if (-not $python) {
+    throw "Python 3 was not found or could not be started. Install Python and add it to PATH. $pythonError"
 }
 
 if (-not (Test-Path -LiteralPath $inputFile)) {
@@ -46,7 +58,7 @@ $steps = @(
     (Join-Path $projectRoot 'viewer\generate_html_viewer_v3.py')
 )
 foreach ($script in $steps) {
-    & $pythonCommand.Source @pythonPrefix -X utf8 $script
+    & $python @pythonPrefix -X utf8 $script
     if ($LASTEXITCODE -ne 0) {
         throw "Workflow stopped: $script failed with exit code $LASTEXITCODE."
     }

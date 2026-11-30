@@ -63,9 +63,9 @@ All endpoints tested and verified:
 ## 🚀 How to Use
 
 ### Quick Start
-1. From PowerShell in the project root, run `.\viewer\run.ps1`.
-2. Keep the PowerShell window open while using the viewer.
-3. If the browser does not open automatically, navigate to **http://127.0.0.1:8080/property_viewer.html**.
+1. From PowerShell in the `viewer` folder, run `.\run.ps1`.
+2. Keep that PowerShell window open.
+3. In a second PowerShell window, also in the `viewer` folder, run `.\open-property-viewer.ps1`.
 4. Use Previous/Next buttons to browse properties.
 5. Click **"Star Important"** or **"Trash Delete"** to save a property.
 
