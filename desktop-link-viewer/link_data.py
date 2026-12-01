@@ -18,7 +18,8 @@ from openpyxl.utils.exceptions import InvalidFileException
 
 
 SUPPORTED_EXTENSIONS = {".xlsx", ".xls", ".csv"}
-DEFAULT_CONFIG = Path(__file__).resolve().parent.parent / "link-viewer" / "excel.config.json"
+REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CONFIG = REPOSITORY_ROOT / "Data_files" / "Important.xlsx"
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,13 @@ def validated_url(value: str) -> str:
 
 
 def configured_file(config_path: Path = DEFAULT_CONFIG) -> Path:
-    """Read the existing viewer configuration without changing it."""
+    """Resolve a direct spreadsheet path or an optional JSON configuration."""
+    if config_path.suffix.lower() in SUPPORTED_EXTENSIONS:
+        path = config_path
+        if not path.is_absolute() or not path.suffix.lower() in SUPPORTED_EXTENSIONS:
+            raise ValueError("The configured spreadsheet must use an absolute supported path.")
+        return path
+
     try:
         config = json.loads(config_path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeError, json.JSONDecodeError) as error:

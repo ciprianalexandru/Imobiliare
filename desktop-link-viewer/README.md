@@ -25,9 +25,8 @@ If PowerShell script execution is restricted, launch Python directly:
 
 ## Files and features
 
-- Automatically reads `..\link-viewer\excel.config.json` on startup, using its
-  absolute `excelFilePath`. **Load Configured File** re-reads configuration changes.
-  The configured source is now `C:\Own\Imobiliare\Imobiliare\Data_files\Important.xlsx`.
+- Automatically reads `C:\Own\Imobiliare\Imobiliare\Data_files\Important.xlsx` on startup.
+  **Load Configured File** reloads that workbook.
   The trash destination is `C:\Own\Imobiliare\Imobiliare\Data_files\Trash.xlsx`.
 - **Open File** selects another `.xlsx`, `.xls`, or UTF-8 `.csv` without changing
   the shared configuration. **Reload File** refreshes the selected spreadsheet.

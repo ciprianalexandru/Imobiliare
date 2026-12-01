@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 from openpyxl import Workbook
 
-from link_data import LinkItem, configured_file, items_from_rows, load_items, validated_url
+from link_data import DEFAULT_CONFIG, LinkItem, configured_file, items_from_rows, load_items, validated_url
 
 
 class LinkDataTests(unittest.TestCase):
@@ -102,6 +102,8 @@ class LinkDataTests(unittest.TestCase):
 
     def test_config_validation_and_absolute_path(self) -> None:
         """Require the existing configuration shape and an absolute supported path."""
+        self.assertEqual(DEFAULT_CONFIG, Path(__file__).resolve().parent.parent.parent /
+                         "Data_files" / "Important.xlsx")
         with tempfile.TemporaryDirectory() as directory:
             config = Path(directory) / "excel.config.json"
             source = Path(directory) / "links.xlsx"

@@ -231,7 +231,7 @@ class LinkViewer(QMainWindow):
             self.load_file(Path(path))
 
     def load_configured(self) -> None:
-        """Re-read the shared configuration so edits take effect without restarting."""
+        """Load the default Important workbook or an explicitly selected configuration."""
         if self.worker is not None:
             return
         try:
@@ -455,7 +455,8 @@ def main() -> int:
     """Launch the native application with optional spreadsheet/configuration overrides."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", nargs="?", type=Path, help="Spreadsheet to open instead of configuration")
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG, help="Excel configuration JSON")
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
+                        help="Excel workbook or JSON configuration")
     arguments = parser.parse_args()
     application = QApplication(sys.argv[:1])
     application.setApplicationName("Desktop Link Viewer")
