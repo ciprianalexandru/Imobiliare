@@ -72,33 +72,26 @@ requires an existing `Description` column in `child_links.xlsx`.
 
    This overwrites `child_links.xlsx`.
 
-The viewer launcher regenerates `property_viewer.html` from the current
-`child_links.xlsx`, then starts any missing API and web services, verifies they
-respond, and opens the browser. Keep its terminal open. Press Enter to stop
-only the services it started; existing services are left running. New web
-servers bind to loopback and serve only the viewer folder, at
-`http://127.0.0.1:8080/property_viewer.html`. An existing server serving the
-project root is also supported at `/viewer/property_viewer.html`.
-=======
-2. Open another PowerShell window in the `viewer` folder and start both servers:
-
+2. From the workspace root (`C:\Own\Imobiliare`), start the viewer:
 
    ```powershell
-   .\run.ps1
+   .\property_viewer.ps1
    ```
 
-   Keep this window open while using the viewer.
-
-3. In a second PowerShell window, also in the `viewer` folder, open the page:
-
-   ```powershell
-   .\open-property-viewer.ps1
-   ```
-
-   It opens `http://127.0.0.1:8080/property_viewer.html`. Press Enter in the
-   server window to stop only services it started; existing services are left
-   running. If your execution policy blocks scripts, use your organization's
-   approved method to run PowerShell scripts rather than weakening the policy.
+   The launcher first runs collection, which **overwrites `child_links.xlsx`**;
+   close Excel beforehand. It then starts the Angular link viewer at
+   `http://127.0.0.1:4200/`, the property viewer, and the Python desktop link
+   viewer. Both web viewers open in the browser. Install Node.js and the link
+   viewer's dependencies (`npm install` in `link-viewer`) and set up the desktop
+   viewer's `.venv` as described in `desktop-link-viewer\README.md` first.
+   Ports 4200 and 4318 must be free.
+   Keep the launcher window open; press Enter to stop services it started.
+   Close the desktop viewer separately so its workbook operations can finish.
+   The property viewer is served at `http://127.0.0.1:8080/property_viewer.html`.
+   An existing server serving the project root is also supported at
+   `/viewer/property_viewer.html`.
+   If your execution policy blocks scripts, use your organization's approved
+   method rather than weakening the policy.
 
 ## Features
 
