@@ -44,7 +44,7 @@ if (-not $python) {
     throw "Python 3 was not found or could not be started. Install Python and add it to PATH. $pythonError"
 }
 
-$expectedWorkbookDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Data_files'
+$expectedWorkbookDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'Data_files'
 if (-not (Test-Path -LiteralPath $expectedWorkbookDir -PathType Container)) {
     throw "Workbook directory not found: $expectedWorkbookDir"
 }
@@ -92,7 +92,7 @@ try {
         throw 'Port 5000 is not serving the property saver API.'
     }
     # A server from another project copy would save to that copy's workbooks.
-    $expectedDataDir = [System.IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot)).TrimEnd('\')
+    $expectedDataDir = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $PSScriptRoot) 'ReadData')).TrimEnd('\')
     $serverDataDir = if ($healthData.data_dir) { [System.IO.Path]::GetFullPath($healthData.data_dir).TrimEnd('\') } else { $null }
     if ($serverDataDir -ne $expectedDataDir) {
         $owner = (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess

@@ -41,7 +41,7 @@ function Stop-StartedProcessTree {
 }
 
 Write-Host 'Collection will overwrite child_links.xlsx. Close Excel before continuing.'
-& (Join-Path $PSScriptRoot 'Imobiliare\collection\run.ps1')
+& (Join-Path $PSScriptRoot 'ReadData\collection\run.ps1')
 
 $linkProcess = $null
 try {
@@ -73,7 +73,7 @@ try {
         throw "Desktop viewer exited during startup (exit code $($desktopProcess.ExitCode)). Run $desktopDir\start.ps1 to see its errors."
     }
     Write-Host 'Desktop viewer started. Close its window separately when finished.'
-    & (Join-Path $PSScriptRoot 'Imobiliare\viewer\run.ps1') -OpenBrowser
+    & (Join-Path $PSScriptRoot 'viewer\run.ps1') -OpenBrowser
 } finally {
     if ($linkProcess) {
         Stop-StartedProcessTree -ProcessId $linkProcess.Id

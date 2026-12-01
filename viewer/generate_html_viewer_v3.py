@@ -5,7 +5,7 @@ from pathlib import Path
 
 def load_child_links_from_excel():
     """Load child links data from Excel file"""
-    excel_file = Path(__file__).resolve().parent.parent / 'child_links.xlsx'
+    excel_file = Path(__file__).resolve().parent.parent / 'ReadData' / 'child_links.xlsx'
     wb = openpyxl.load_workbook(excel_file)
     ws = wb.active
     

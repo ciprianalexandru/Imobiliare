@@ -43,7 +43,7 @@ the Microsoft Store `python` alias is selected.
   `collection/proprietati.xlsx`.
 - `viewer`: HTML pages, HTML generators, the save server, viewer tests,
   and viewer documentation.
-- `C:\Own\Imobiliare\Data_files`: `Important.xlsx` and `Trash.xlsx`.
+- `C:\Own\Imobiliare\Imobiliare\Data_files`: `Important.xlsx` and `Trash.xlsx`.
 - Shared files remain in the root: `child_links.xlsx`,
   `child_links_backup.xlsx`, `requirements.txt`, and cross-workflow guides.
 

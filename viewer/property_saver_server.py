@@ -15,8 +15,9 @@ app = Flask(__name__)
 # Enable CORS for all routes
 CORS(app)
 workbook_lock = RLock()
-DATA_DIR = Path(__file__).resolve().parent.parent
-WORKBOOK_DIR = DATA_DIR.parent / 'Data_files'
+REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPOSITORY_ROOT / 'ReadData'
+WORKBOOK_DIR = REPOSITORY_ROOT / 'Data_files'
 
 def save_to_excel(filename, child_link, prop_id):
     """Save child link and ID to Excel file"""
