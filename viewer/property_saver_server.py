@@ -16,11 +16,11 @@ app = Flask(__name__)
 CORS(app)
 workbook_lock = RLock()
 DATA_DIR = Path(__file__).resolve().parent.parent
-IMPORTANT_FILE = Path(__file__).with_name('Important.xlsx')
+WORKBOOK_DIR = DATA_DIR.parent / 'Data_files'
 
 def save_to_excel(filename, child_link, prop_id):
     """Save child link and ID to Excel file"""
-    filename = IMPORTANT_FILE if filename == 'Important.xlsx' else DATA_DIR / filename
+    filename = WORKBOOK_DIR / filename
     
     # Check if file exists
     if Path(filename).exists():
@@ -165,7 +165,7 @@ def list_important():
     """Read the current Important workbook, including every row field."""
     try:
         with workbook_lock:
-            wb = openpyxl.load_workbook(IMPORTANT_FILE, read_only=True)
+            wb = openpyxl.load_workbook(WORKBOOK_DIR / 'Important.xlsx', read_only=True)
             try:
                 sheet = wb.active
                 headers = important_headers(sheet)
@@ -204,7 +204,7 @@ def move_important_to_trash():
     source_replaced = False
     try:
         with workbook_lock:
-            source = openpyxl.load_workbook(IMPORTANT_FILE)
+            source = openpyxl.load_workbook(WORKBOOK_DIR / 'Important.xlsx')
             try:
                 source_sheet = source.active
                 headers = important_headers(source_sheet)
@@ -216,7 +216,7 @@ def move_important_to_trash():
                 if all(value is None for value in values) or important_row_token(headers, values) != token:
                     return jsonify({'error': 'The list has changed. Reload the page.'}), 409
 
-                target_path = DATA_DIR / 'Trash.xlsx'
+                target_path = WORKBOOK_DIR / 'Trash.xlsx'
                 target = openpyxl.load_workbook(target_path) if target_path.exists() else openpyxl.Workbook()
                 try:
                     target_sheet = target.active
@@ -235,14 +235,14 @@ def move_important_to_trash():
                     source_sheet.delete_rows(row_number)
 
                     # Stage both files before replacing either workbook.
-                    with tempfile.TemporaryDirectory(prefix='.property-move-', dir=DATA_DIR) as directory:
+                    with tempfile.TemporaryDirectory(prefix='.property-move-', dir=WORKBOOK_DIR) as directory:
                         staged_source = Path(directory) / 'Important.xlsx'
                         staged_target = Path(directory) / 'Trash.xlsx'
                         source.save(staged_source)
                         target.save(staged_target)
                         os.replace(staged_target, target_path)
                         target_replaced = True
-                        os.replace(staged_source, IMPORTANT_FILE)
+                        os.replace(staged_source, WORKBOOK_DIR / 'Important.xlsx')
                         source_replaced = True
                 finally:
                     target.close()
@@ -265,7 +265,7 @@ def health():
     """Health check"""
     if request.method == 'OPTIONS':
         return '', 200
-    return jsonify({'status': 'ok', 'data_dir': str(DATA_DIR)})
+    return jsonify({'status': 'ok', 'data_dir': str(DATA_DIR), 'workbook_dir': str(WORKBOOK_DIR)})
 
 if __name__ == '__main__':
     # Run on localhost:5000

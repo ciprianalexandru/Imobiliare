@@ -18,13 +18,17 @@ class ImportantViewerTests(unittest.TestCase):
         """Create sample workbooks in a private temporary directory."""
         self.previous_directory = Path.cwd()
         self.directory = tempfile.TemporaryDirectory()
-        os.chdir(self.directory.name)
-        self.data_patch = patch('property_saver_server.DATA_DIR', Path(self.directory.name))
-        self.important_patch = patch('property_saver_server.IMPORTANT_FILE', Path(self.directory.name) / 'Important.xlsx')
+        self.data_dir = Path(self.directory.name) / 'project'
+        self.workbook_dir = Path(self.directory.name) / 'Data_files'
+        self.data_dir.mkdir()
+        self.workbook_dir.mkdir()
+        os.chdir(self.workbook_dir)
+        self.data_patch = patch('property_saver_server.DATA_DIR', self.data_dir)
+        self.workbook_patch = patch('property_saver_server.WORKBOOK_DIR', self.workbook_dir)
         self.data_patch.start()
-        self.important_patch.start()
+        self.workbook_patch.start()
         self.addCleanup(self.data_patch.stop)
-        self.addCleanup(self.important_patch.stop)
+        self.addCleanup(self.workbook_patch.stop)
         self.client = app.test_client()
         self.write_workbook('Important.xlsx', [
             ['ID', 'Child Link', 'Notes'],
@@ -138,7 +142,27 @@ class ImportantViewerTests(unittest.TestCase):
     def test_health_reports_data_folder(self):
         """Let the launcher detect a server that uses another project's workbooks."""
         response = self.client.get('/health', base_url='http://localhost:5000')
-        self.assertEqual(response.get_json()['data_dir'], self.directory.name)
+        self.assertEqual(response.get_json()['data_dir'], str(self.data_dir))
+        self.assertEqual(response.get_json()['workbook_dir'], str(self.workbook_dir))
+
+    def test_save_uses_workbook_directory_and_removes_from_project(self):
+        """Both save buttons write to the relocated files, not the project folder."""
+        self.write_workbook(self.data_dir / 'child_links.xlsx', [
+            ['Parent Link', 'Child Link', 'ID'],
+            ['parent', 'https://example.test/a', 'a'],
+            ['parent', 'https://example.test/b', 'b'],
+        ])
+        for filename, prop_id in [('Important.xlsx', 'a'), ('Trash.xlsx', 'b')]:
+            with self.subTest(filename=filename):
+                response = self.client.post('/save', json={
+                    'filename': filename, 'id': prop_id,
+                    'child_link': f'https://example.test/{prop_id}',
+                })
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.get_json()['removed'])
+                self.assertEqual(self.read_rows(filename)[-1][:2], (prop_id, f'https://example.test/{prop_id}'))
+                self.assertFalse((self.data_dir / filename).exists())
+        self.assertEqual(len(self.read_rows(self.data_dir / 'child_links.xlsx')), 1)
 
     def test_untrusted_origins_and_invalid_requests_are_rejected(self):
         """Prevent cross-origin access and reject malformed selections."""

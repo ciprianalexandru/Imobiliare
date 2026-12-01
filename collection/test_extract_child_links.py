@@ -3,6 +3,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from openpyxl import Workbook, load_workbook
 
@@ -17,6 +18,11 @@ class TrashExclusionTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.output = Path(self.directory.name) / "child_links.xlsx"
+        self.workbook_dir = Path(self.directory.name) / "Data_files"
+        self.workbook_dir.mkdir()
+        workbook_patch = patch("extract_child_links.WORKBOOK_DIR", self.workbook_dir)
+        workbook_patch.start()
+        self.addCleanup(workbook_patch.stop)
         self.data = [
             {"parent": "parent", "child": "https://example.test/one-123", "id": "123"},
             {"parent": "parent", "child": "https://example.test/two-456", "id": "456"},
@@ -28,7 +34,7 @@ class TrashExclusionTests(unittest.TestCase):
         try:
             for row in rows:
                 wb.active.append(row)
-            wb.save(self.output.parent / "Trash.xlsx")
+            wb.save(self.workbook_dir / "Trash.xlsx")
         finally:
             wb.close()
 
@@ -53,13 +59,12 @@ class TrashExclusionTests(unittest.TestCase):
         self.assertEqual(self.saved_ids(), ["456"])
 
     def test_important_ids_are_excluded(self):
-        """Skip listings already saved to viewer/Important.xlsx."""
-        (self.output.parent / "viewer").mkdir()
+        """Skip listings already saved to Data_files/Important.xlsx."""
         wb = Workbook()
         try:
             wb.active.append(["ID", "Child Link"])
             wb.active.append([456, "saved"])
-            wb.save(self.output.parent / "viewer" / "Important.xlsx")
+            wb.save(self.workbook_dir / "Important.xlsx")
         finally:
             wb.close()
         self.write_trash([["ID"], ["123"]])
@@ -82,6 +87,14 @@ class TrashExclusionTests(unittest.TestCase):
         self.output.write_bytes(b"existing output")
         self.write_trash([["Wrong header"], ["123"]])
         with self.assertRaisesRegex(ValueError, "exactly one ID column"):
+            save_child_links_to_excel(self.data, self.output)
+        self.assertEqual(self.output.read_bytes(), b"existing output")
+
+    def test_missing_workbook_directory_does_not_overwrite_output(self):
+        """Do not silently skip exclusions if the data folder is missing."""
+        self.output.write_bytes(b"existing output")
+        self.workbook_dir.rmdir()
+        with self.assertRaisesRegex(FileNotFoundError, "Workbook directory not found"):
             save_child_links_to_excel(self.data, self.output)
         self.assertEqual(self.output.read_bytes(), b"existing output")
 

@@ -14,8 +14,10 @@ This application:
 
 WORKFLOW FOLDERS
   collection: scraping, input, configuration, parsing and extraction tests
-  viewer: HTML pages, generators, save server, viewer tests and Important.xlsx
-  Shared child_links.xlsx and Trash.xlsx remain in the project root.
+  viewer: HTML pages, generators, save server and viewer tests
+  child_links.xlsx remains in the project root.
+  Important.xlsx and Trash.xlsx are in C:\Own\Imobiliare\Data_files.
+  Restart the property saver server after changing workbook locations.
   Run documented commands from the project root.
 
 RUN FILES (PowerShell, from the project root)

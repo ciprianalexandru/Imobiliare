@@ -14,6 +14,7 @@ from imoradar_scraper import ImoradarScraper, is_imoradar_url
 BASE_DIR = Path(__file__).resolve().parent
 INPUT_FILE = BASE_DIR / "input.txt"
 OUTPUT_FILE = BASE_DIR.parent / "child_links.xlsx"
+WORKBOOK_DIR = BASE_DIR.parent.parent / "Data_files"
 
 
 def extract_id_from_url(url: str) -> str:
@@ -61,8 +62,10 @@ def load_excluded_ids(path: Path) -> set[str]:
 
 def save_child_links_to_excel(data: list[dict], path: Path) -> int:
     """Save unique links not in Trash.xlsx or Important.xlsx, returning the saved count."""
-    trash_ids = load_excluded_ids(path.parent / "Trash.xlsx")
-    important_ids = load_excluded_ids(path.parent / "viewer" / "Important.xlsx")
+    if not WORKBOOK_DIR.is_dir():
+        raise FileNotFoundError(f"Workbook directory not found: {WORKBOOK_DIR}")
+    trash_ids = load_excluded_ids(WORKBOOK_DIR / "Trash.xlsx")
+    important_ids = load_excluded_ids(WORKBOOK_DIR / "Important.xlsx")
     filtered_data = []
     seen_ids = set()
     trashed_count = 0

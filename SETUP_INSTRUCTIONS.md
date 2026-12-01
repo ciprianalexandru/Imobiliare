@@ -17,9 +17,10 @@ The **Imobiliare Reader** application:
 2. **Parses Property IDs** - Extracts IDs from child links using the template in `child_link_parse_template.txt`
 3. **Extracts Property Details** - Collects property information (city, region, rooms, description)
 4. **Saves to Excel** - Outputs all data to `child_links.xlsx`
-   - Extraction skips listings whose ID already exists in `Trash.xlsx`.
-   - IDs are checked before writing the output. If Trash is missing, all
-     extracted listings are eligible; an unreadable or invalid Trash file
+   - Extraction skips listings whose ID already exists in either `Trash.xlsx`
+     or `Important.xlsx`. Both files are in the sibling `Data_files` folder.
+   - IDs are checked before writing the output. A missing workbook has no
+     exclusions; a missing data folder or unreadable or invalid workbook
      stops the export rather than ignoring exclusions.
    - Extraction still rewrites `child_links.xlsx`; it does not append.
 5. **Provides HTML Viewer** - Interactive property viewer with:
@@ -41,8 +42,9 @@ the Microsoft Store `python` alias is selected.
   extraction tests and reports. Its separate `main.py` export writes
   `collection/proprietati.xlsx`.
 - `viewer`: HTML pages, HTML generators, the save server, viewer tests,
-  viewer documentation and `Important.xlsx`.
-- Shared files remain in the root: `child_links.xlsx`, `Trash.xlsx`,
+  and viewer documentation.
+- `C:\Own\Imobiliare\Data_files`: `Important.xlsx` and `Trash.xlsx`.
+- Shared files remain in the root: `child_links.xlsx`,
   `child_links_backup.xlsx`, `requirements.txt`, and cross-workflow guides.
 
 ### Collect and prepare listings
@@ -53,6 +55,8 @@ the Microsoft Store `python` alias is selected.
 
 Input URLs are in `collection/input.txt`. The collection scripts and viewer
 server resolve workbook locations independently of the terminal directory.
+The `Data_files` directory must exist alongside the project folder. Restart an
+already-running property saver server after changing workbook locations.
 Optional description extraction uses
 `py -3 collection\extract_descriptions_v2.py`; its current implementation
 requires an existing `Description` column in `child_links.xlsx`.
@@ -130,8 +134,8 @@ Shows all property details:
 |------|---------|
 | `collection/input.txt` | Source links to scrape |
 | `child_links.xlsx` | Main output with all properties |
-| `viewer/Important.xlsx` | Properties marked as important |
-| `Trash.xlsx` | Properties marked for deletion |
+| `..\Data_files\Important.xlsx` | Properties marked as important |
+| `..\Data_files\Trash.xlsx` | Properties marked for deletion |
 | `viewer/property_viewer.html` | Interactive viewer |
 | `viewer/important_viewer.html` | Important properties viewer |
 | `viewer/property_saver_server.py` | API server for saving |

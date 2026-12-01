@@ -42,6 +42,11 @@ if (-not $python) {
     throw "Python 3 was not found or could not be started. Install Python and add it to PATH. $pythonError"
 }
 
+$expectedWorkbookDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Data_files'
+if (-not (Test-Path -LiteralPath $expectedWorkbookDir -PathType Container)) {
+    throw "Workbook directory not found: $expectedWorkbookDir"
+}
+
 $viewerGenerator = Join-Path $PSScriptRoot 'generate_html_viewer_v3.py'
 & $python @pythonPrefix -X utf8 $viewerGenerator
 if ($LASTEXITCODE -ne 0) {
@@ -90,6 +95,12 @@ try {
     if ($serverDataDir -ne $expectedDataDir) {
         $owner = (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
         throw "Port 5000 is used by a property saver for another folder ($(if ($serverDataDir) { $serverDataDir } else { 'unknown' })), PID $owner. Stop that process and run this launcher again."
+    }
+    $expectedWorkbookDir = [System.IO.Path]::GetFullPath($expectedWorkbookDir).TrimEnd('\')
+    $serverWorkbookDir = if ($healthData.workbook_dir) { [System.IO.Path]::GetFullPath($healthData.workbook_dir).TrimEnd('\') } else { $null }
+    if ($serverWorkbookDir -ne $expectedWorkbookDir) {
+        $owner = (Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1).OwningProcess
+        throw "Port 5000 is used by an outdated property saver or one using another workbook folder, PID $owner. Stop that process and run this launcher again."
     }
 
     $webProcess = $null
