@@ -24,15 +24,22 @@ IMPORTANT_FILE = DATA_DIR / "Important.xlsx"
 TRASH_FILE = DATA_DIR / "Trash.xlsx"
 
 
-def workbook_headers(sheet: Worksheet) -> list[str]:
-    """Require unique named columns so no source field is silently discarded."""
-    headers = [cell.value for cell in sheet[1]]
-    if any(not isinstance(header, str) or not header.strip() for header in headers):
-        raise ValueError("Every workbook column needs a nonempty header.")
-    names = [str(header) for header in headers]
-    if len(set(names)) != len(names):
-        raise ValueError("Workbook column headers must be unique.")
-    return names
+def workbook_headers(sheet: Worksheet) -> dict[str, int]:
+    """Map named columns, rejecting unnamed columns that contain data."""
+    columns = {}
+    for cell in sheet[1]:
+        header = cell.value
+        if header is None or (isinstance(header, str) and not header.strip()):
+            if any(row[0].value is not None or row[0].comment is not None or row[0].hyperlink is not None
+                   for row in sheet.iter_rows(min_row=2, min_col=cell.column, max_col=cell.column)):
+                raise ValueError(f"Column {cell.column_letter} contains data but has no header.")
+            continue
+        if not isinstance(header, str):
+            raise ValueError("Workbook column headers must be text.")
+        if header in columns:
+            raise ValueError("Workbook column headers must be unique.")
+        columns[header] = cell.column
+    return columns
 
 
 @contextmanager
@@ -68,7 +75,7 @@ def move_to_trash(source_path: Path, trash_path: Path, item: LinkItem) -> list[L
             if not source.worksheets:
                 raise ValueError(f"{source_path.name} must contain a worksheet.")
             source_sheet = source.worksheets[0]
-            headers = workbook_headers(source_sheet)
+            source_columns = workbook_headers(source_sheet)
             if item.row_number < 2 or item.row_number > source_sheet.max_row:
                 raise ValueError("The selected row no longer exists. Reload File.")
             if trash_bytes is not None:
@@ -82,17 +89,16 @@ def move_to_trash(source_path: Path, trash_path: Path, item: LinkItem) -> list[L
             target_sheet = target.worksheets[0]
             if trash_bytes is None:
                 target_sheet.title = "Properties"
-                target_sheet.append(headers)
-            target_headers = workbook_headers(target_sheet)
-            target_header_set = set(target_headers)
-            for header in headers:
-                if header not in target_header_set:
-                    target_headers.append(header)
-                    target_header_set.add(header)
-                    target_sheet.cell(1, len(target_headers), header)
-            target_columns = {header: index for index, header in enumerate(target_headers, 1)}
+            target_columns = workbook_headers(target_sheet)
+            for header in source_columns:
+                if header not in target_columns:
+                    column = next((index for index in range(1, target_sheet.max_column + 1)
+                                   if target_sheet.cell(1, index).value in (None, "")),
+                                  target_sheet.max_column + 1)
+                    target_sheet.cell(1, column, header)
+                    target_columns[header] = column
             target_row = target_sheet.max_row + 1
-            for column, header in enumerate(headers, 1):
+            for header, column in source_columns.items():
                 source_cell = source_sheet.cell(item.row_number, column)
                 target_cell = target_sheet.cell(target_row, target_columns[header])
                 target_cell.value = source_cell.value

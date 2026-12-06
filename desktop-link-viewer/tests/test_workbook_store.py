@@ -97,6 +97,39 @@ class WorkbookMoveTests(unittest.TestCase):
         self.assertEqual(self.read_rows(self.trash),
                          [("ID", "Child Link"), (0, "https://example.test")])
 
+    def test_move_ignores_empty_unnamed_columns_without_losing_named_fields(self) -> None:
+        self.write_book(self.source, [
+            ["Parent Link", "Child Link", "ID", None, None, "City"],
+            ["parent", "https://example.test/home", "123", None, None, "Brasov"],
+        ])
+        self.write_book(self.trash, [
+            ["ID", None, "Child Link"],
+            ["456", None, "https://example.test/old"],
+        ])
+        self.assertEqual(move_to_trash(self.source, self.trash, load_items(self.source)[0]), [])
+        self.assertEqual(self.read_rows(self.trash), [
+            ("ID", "Parent Link", "Child Link", "City"),
+            ("456", None, "https://example.test/old", None),
+            ("123", "parent", "https://example.test/home", "Brasov"),
+        ])
+
+    def test_unnamed_column_with_data_is_rejected_without_writing(self) -> None:
+        for invalid_source in (True, False):
+            with self.subTest(invalid_source=invalid_source):
+                self.write_book(self.source, [
+                    ["ID", "Child Link", None],
+                    ["123", "https://example.test", "source data" if invalid_source else None],
+                ])
+                self.write_book(self.trash, [
+                    ["ID", "Child Link", None],
+                    ["456", "https://example.test/old", None if invalid_source else "target data"],
+                ])
+                source_before, trash_before = self.source.read_bytes(), self.trash.read_bytes()
+                with self.assertRaisesRegex(ValueError, "contains data but has no header"):
+                    move_to_trash(self.source, self.trash, load_items(self.source)[0])
+                self.assertEqual(self.source.read_bytes(), source_before)
+                self.assertEqual(self.trash.read_bytes(), trash_before)
+
     def test_stale_selection_is_rejected_without_writing(self) -> None:
         """Reject external edits rather than deleting the wrong row from a stale list."""
         self.write_book(self.source, [["ID", "Child Link"], [1, "https://example.test"]])

@@ -293,15 +293,15 @@ class CollectionWindow(LinkViewer):
 
     def delete_item(self):
         if self.file_path is not None and self.file_path.resolve() == CHILD_FILE.resolve():
-            self.move_child_to_trash()
+            self.move_child(TRASH_FILE, confirm=True)
         else:
             super().delete_item()
 
-    def move_child(self, destination):
+    def move_child(self, destination, *, confirm=False):
         if (self.process is not None or self.worker is not None or not self.items
                 or self.file_path is None or self.file_path.resolve() != CHILD_FILE.resolve()):
             return
-        if QMessageBox.question(
+        if confirm and QMessageBox.question(
             self, "Move property?",
             f"Move the selected row to {destination.name}? Close both workbooks in Excel first.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,

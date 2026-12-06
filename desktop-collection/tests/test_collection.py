@@ -61,11 +61,9 @@ class DesktopTests(unittest.TestCase):
         self.wait_until(lambda: self.window.worker is None)
         self.assertIn("City: Brasov", self.window.details.text())
         self.assertTrue(self.window.star_button.isEnabled())
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+        with patch.object(QMessageBox, "question") as question:
             self.window.star_button.click()
-        self.assertFalse(self.important.exists())
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
-            self.window.star_button.click()
+            question.assert_not_called()
         self.wait_until(lambda: self.window.worker is None)
         workbook = load_workbook(self.important, data_only=True)
         try:
@@ -169,8 +167,9 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(self.window.id_field.text(), "456")
         self.window.previous_button.click()
         self.assertEqual(self.window.id_field.text(), "123")
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes):
+        with patch.object(QMessageBox, "question") as question:
             self.window.trash_child_button.click()
+            question.assert_not_called()
         self.wait_until(lambda: self.window.worker is None)
         workbook = load_workbook(self.trash, read_only=True)
         try:

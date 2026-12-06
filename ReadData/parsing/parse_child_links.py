@@ -188,7 +188,14 @@ def update_excel_with_parsed_data(excel_path: Path) -> None:
             if header in headers:
                 columns[field] = headers.index(header) + 1
             else:
-                columns[field] = ws.max_column + 1
+                columns[field] = next(
+                    (column for column in range(1, ws.max_column + 1)
+                     if ws.cell(1, column).value is None
+                     and all(cell.value is None and cell.comment is None and cell.hyperlink is None
+                             for row in ws.iter_rows(min_row=2, min_col=column, max_col=column)
+                             for cell in row)),
+                    ws.max_column + 1,
+                )
                 ws.cell(1, columns[field], header).font = Font(bold=True)
                 added_headers.append(header)
 

@@ -186,6 +186,23 @@ class TrashExclusionTests(unittest.TestCase):
         finally:
             wb.close()
 
+    def test_parser_reuses_styled_empty_columns(self):
+        wb = Workbook()
+        wb.active["G1"].font = Font(bold=True)
+        wb.save(self.output)
+        wb.close()
+        row = {"parent": "parent", "child": "https://example.test/casa-de-vanzare-brasov-4-camere-123",
+               "id": "123"}
+        self.assertEqual(save_child_links_to_excel([row], self.output), 1)
+        parse_child_links.update_excel_with_parsed_data(self.output)
+        wb = load_workbook(self.output, read_only=True)
+        try:
+            headers = list(next(wb.active.values))
+            self.assertEqual(headers, ["Parent Link", "Child Link", "ID", "Property Type",
+                                       "City", "Region", "Rooms"])
+        finally:
+            wb.close()
+
     def test_nonempty_workbook_missing_id_is_not_overwritten(self):
         wb = Workbook()
         wb.active.append(["Child Link", "Notes"])

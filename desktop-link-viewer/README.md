@@ -46,6 +46,8 @@ If PowerShell script execution is restricted, launch Python directly:
   Trash rows are retained and missing source columns are added. Other input files
   cannot be deleted with this button. After a successful move, the next item is
   shown (or the previous item when deleting the last row).
+- Empty unnamed columns are ignored. If an unnamed column contains data, add a
+  header in Excel before moving rows so that its values can be preserved.
 - Moves run in a worker thread. Keep both workbooks closed in Excel. The app
   rejects stale selections: use **Reload File** if Important changed externally.
   Both workbooks are staged before writing; if replacing Important fails, the app

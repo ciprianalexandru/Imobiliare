@@ -56,7 +56,8 @@ without running collection. Close the apps separately.
   viewer also supports opening other files.
   Collection and property controls share one row; scroll horizontally when the
   window is too narrow to show them all.
-  Move a collected item to Important or Trash. **Delete** moves the selected
+  **Important** and **Trash** move a collected item immediately, without a
+  confirmation popup. **Delete** asks for confirmation before moving the selected
   collected or Important item to Trash. Moves preserve the entire row by matching
   headers.
 - Close workbooks in Excel before collection or moves. Wait for operations to
