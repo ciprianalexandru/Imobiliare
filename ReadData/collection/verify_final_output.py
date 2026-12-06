@@ -4,7 +4,7 @@
 from openpyxl import load_workbook
 from pathlib import Path
 
-excel_path = Path(__file__).resolve().parent.parent / "child_links.xlsx"
+excel_path = Path(__file__).resolve().parent.parent.parent / "Data_files" / "child_links.xlsx"
 wb = load_workbook(excel_path)
 ws = wb.active
 

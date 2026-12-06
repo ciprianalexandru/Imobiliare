@@ -6,7 +6,10 @@ import unittest
 from unittest.mock import patch
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.styles import Font
 
+import extract_child_links
+import parse_child_links
 from extract_child_links import save_child_links_to_excel
 
 
@@ -97,6 +100,182 @@ class TrashExclusionTests(unittest.TestCase):
         with self.assertRaisesRegex(FileNotFoundError, "Workbook directory not found"):
             save_child_links_to_excel(self.data, self.output)
         self.assertEqual(self.output.read_bytes(), b"existing output")
+
+    def test_existing_rows_are_preserved_and_duplicate_ids_are_skipped(self):
+        wb = Workbook()
+        sheet = wb.active
+        sheet.append(["ID", "Description", "Child Link", "Parent Link", "City"])
+        sheet.append([123, "Keep this description", "https://example.test/old-123", "old parent", "Manual"])
+        wb.create_sheet("Other")["A1"] = "preserved"
+        wb.save(self.output)
+        wb.close()
+        self.write_trash([["ID"], ["789"]])
+        rejected = [
+            {"parent": "parent", "child": "https://example.test/filtered-123", "id": "123"},
+            {"parent": "parent", "child": "https://example.test/filtered-789", "id": "789"},
+        ]
+        self.assertEqual(save_child_links_to_excel(self.data, self.output, rejected), 1)
+        self.assertEqual(save_child_links_to_excel(self.data, self.output, rejected), 0)
+        wb = load_workbook(self.output, read_only=True)
+        try:
+            rows = list(wb.active.values)
+            self.assertEqual(rows[1], (123, "Keep this description", "https://example.test/old-123",
+                                       "old parent", "Manual"))
+            self.assertEqual(rows[2], ("456", None, "https://example.test/two-456", "parent", None))
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(wb["Other"]["A1"].value, "preserved")
+        finally:
+            wb.close()
+        trash = load_workbook(self.workbook_dir / "Trash.xlsx", read_only=True)
+        try:
+            self.assertEqual(trash.active.max_row, 2)
+        finally:
+            trash.close()
+
+    def test_parser_reuses_columns_and_preserves_existing_details(self):
+        wb = Workbook()
+        sheet = wb.active
+        sheet.append(["Parent Link", "Child Link", "ID", "City", "Description"])
+        sheet.append(["old", "https://example.test/casa-de-vanzare-brasov-4-camere-123",
+                      "123", "Custom city", "Notes"])
+        wb.save(self.output)
+        wb.close()
+        new_row = {"parent": "new", "child": "https://example.test/casa-de-vanzare-sibiu-3-camere-456",
+                   "id": "456"}
+        self.assertEqual(save_child_links_to_excel([new_row], self.output), 1)
+        parse_child_links.update_excel_with_parsed_data(self.output)
+        parse_child_links.update_excel_with_parsed_data(self.output)
+        wb = load_workbook(self.output, read_only=True)
+        try:
+            rows = list(wb.active.values)
+            headers = rows[0]
+            self.assertEqual(len(headers), len(set(headers)))
+            self.assertEqual(rows[1][headers.index("City")], "Custom city")
+            self.assertEqual(rows[1][headers.index("Description")], "Notes")
+            self.assertEqual(rows[2][headers.index("City")], "sibiu")
+            self.assertEqual(rows[2][headers.index("Rooms")], "3")
+        finally:
+            wb.close()
+
+    def test_formula_id_in_existing_workbook_is_rejected(self):
+        wb = Workbook()
+        wb.active.append(["Parent Link", "Child Link", "ID"])
+        wb.active.append(["parent", "url", "=123"])
+        wb.save(self.output)
+        wb.close()
+        original = self.output.read_bytes()
+        with self.assertRaisesRegex(ValueError, "ID formula"):
+            save_child_links_to_excel(self.data, self.output)
+        self.assertEqual(self.output.read_bytes(), original)
+
+    def test_blank_existing_workbook_is_initialized_without_losing_other_sheets(self):
+        wb = Workbook()
+        wb.active.title = "Collected"
+        wb.active["G1"].font = Font(bold=True)
+        wb.create_sheet("Other")["A1"] = "preserved"
+        wb.save(self.output)
+        wb.close()
+        self.assertEqual(extract_child_links.load_excluded_ids(self.output, allow_empty=True), set())
+        self.assertEqual(save_child_links_to_excel(self.data, self.output), 2)
+        wb = load_workbook(self.output, read_only=True)
+        try:
+            self.assertEqual(wb.active.title, "Collected")
+            self.assertEqual(list(wb.active.values)[0][:3], ("Parent Link", "Child Link", "ID"))
+            self.assertEqual([row[2] for row in list(wb.active.values)[1:]], ["123", "456"])
+            self.assertEqual(wb["Other"]["A1"].value, "preserved")
+        finally:
+            wb.close()
+
+    def test_nonempty_workbook_missing_id_is_not_overwritten(self):
+        wb = Workbook()
+        wb.active.append(["Child Link", "Notes"])
+        wb.active.append(["https://example.test/one-123", "keep"])
+        wb.save(self.output)
+        wb.close()
+        original = self.output.read_bytes()
+        with self.assertRaisesRegex(ValueError, "exactly one ID column"):
+            save_child_links_to_excel(self.data, self.output)
+        self.assertEqual(self.output.read_bytes(), original)
+
+
+class CollectionPipelineTests(unittest.TestCase):
+    def test_both_sites_collect_all_result_pages(self):
+        class Browser:
+            def __init__(self, **kwargs):
+                self.page = type("Page", (), {"url": ""})()
+                self.delay_seconds = 0
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def _load(self, url):
+                self.page.url = url
+                return True
+
+            def _offer_links(self):
+                suffix = "333" if self.page.url.endswith("page2") else "111"
+                return [self.page.url + "/property-" + suffix]
+
+            def _next_page_url(self):
+                return "https://imobiliare.ro/page2" if self.page.url.endswith("page1") else None
+
+        class Radar:
+            def __init__(self, browser):
+                self.browser = browser
+
+            def _load(self, url):
+                self.browser.page.url = url
+                return True
+
+            def _collect_cards(self):
+                return [(self.browser.page.url + "/property-222", {})]
+
+            def _next_page_url(self):
+                return None
+
+        with patch.object(extract_child_links, "read_input_links",
+                          return_value=["https://imobiliare.ro/page1", "https://imoradar24.ro/page1"]), \
+             patch.object(extract_child_links, "load_filter_terms", return_value=[]), \
+             patch.object(extract_child_links, "load_excluded_ids", return_value=set()), \
+             patch.object(extract_child_links, "file_snapshot", return_value=None), \
+             patch.object(extract_child_links, "ImobiliareScraper", Browser), \
+             patch.object(extract_child_links, "ImoradarScraper", Radar), \
+             patch.object(extract_child_links, "save_child_links_to_excel", return_value=2) as save:
+            self.assertEqual(extract_child_links.main(), 0)
+        rows = save.call_args.args[0]
+        self.assertEqual([row["child"] for row in rows], [
+            "https://imobiliare.ro/page1/property-111",
+            "https://imobiliare.ro/page2/property-333",
+            "https://imoradar24.ro/page1/property-222",
+        ])
+
+    def test_failed_parent_does_not_replace_workbook(self):
+        class Browser:
+            def __init__(self, **kwargs):
+                self.page = type("Page", (), {"url": ""})()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def _load(self, url):
+                return False
+
+        with patch.object(extract_child_links, "read_input_links",
+                          return_value=["https://imobiliare.ro/page1"]), \
+             patch.object(extract_child_links, "load_filter_terms", return_value=[]), \
+             patch.object(extract_child_links, "load_excluded_ids", return_value=set()), \
+             patch.object(extract_child_links, "file_snapshot", return_value=None), \
+             patch.object(extract_child_links, "ImobiliareScraper", Browser), \
+             patch.object(extract_child_links, "ImoradarScraper"), \
+             patch.object(extract_child_links, "save_child_links_to_excel") as save:
+            self.assertEqual(extract_child_links.main(), 1)
+            save.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -158,16 +158,12 @@ def parse_slug(slug: str) -> dict:
 
 
 def update_excel_with_parsed_data(excel_path: Path) -> None:
-    """Load the child_links.xlsx, parse slugs, and add parsed columns based on template."""
+    """Fill missing parsed fields without replacing existing values or columns."""
     if not excel_path.exists():
-        print(f"Excel file not found: {excel_path}")
-        return
-    
-    # Load template configuration to see which fields to include
+        raise FileNotFoundError(f"Excel file not found: {excel_path}")
+
     config = load_template_config()
     include_fields = config["include_fields"]
-    
-    # Map field names to display headers
     field_headers = {
         "property_type": "Property Type",
         "action": "Action",
@@ -175,72 +171,48 @@ def update_excel_with_parsed_data(excel_path: Path) -> None:
         "region": "Region",
         "rooms": "Rooms"
     }
-    
-    # Determine which headers to add
-    headers_to_add = [field_headers[f] for f in ["property_type", "action", "city", "region", "rooms"] if f in include_fields]
     fields_to_add = [f for f in ["property_type", "action", "city", "region", "rooms"] if f in include_fields]
-    
     wb = load_workbook(excel_path)
-    ws = wb.active
-    
-    # Find the Child Link column
-    child_link_col = None
-    for col_idx, cell in enumerate(ws[1], start=1):
-        if cell.value == "Child Link":
-            child_link_col = col_idx
-            break
-    
-    if not child_link_col:
-        print("'Child Link' column not found in Excel file")
-        return
-    
-    # Add new column headers for parsed data
-    next_col = ws.max_column + 1
-    
-    for idx, header in enumerate(headers_to_add):
-        col = next_col + idx
-        cell = ws.cell(1, col, header)
-        cell.font = Font(bold=True)
-    
-    # Parse each row and add parsed data
-    for row_idx in range(2, ws.max_row + 1):
-        child_link_cell = ws.cell(row_idx, child_link_col)
-        child_link = child_link_cell.value
-        
-        if not child_link or not isinstance(child_link, str):
-            continue
-        
-        # Extract slug from URL
-        slug = extract_slug(child_link)
-        
-        # Parse the slug
-        parsed = parse_slug(slug)
-        
-        # Write parsed data to new columns (only fields in include_fields)
-        for col_offset, field in enumerate(fields_to_add):
-            ws.cell(row_idx, next_col + col_offset, parsed.get(field, ""))
-    
-    # Adjust column widths based on which columns were added
-    if "property_type" in include_fields:
-        ws.column_dimensions["D"].width = 20
-    if "action" in include_fields:
-        ws.column_dimensions["E"].width = 15
-    if "city" in include_fields:
-        ws.column_dimensions["F"].width = 20
-    if "region" in include_fields:
-        ws.column_dimensions["G"].width = 25
-    if "rooms" in include_fields:
-        ws.column_dimensions["H"].width = 10
-    
-    wb.save(excel_path)
+    added_headers = []
+    try:
+        ws = wb.active
+        headers = [cell.value for cell in ws[1]]
+        if headers.count("Child Link") != 1:
+            raise ValueError(f"{excel_path} must contain exactly one Child Link column.")
+        child_link_col = headers.index("Child Link") + 1
+        columns = {}
+        for field in fields_to_add:
+            header = field_headers[field]
+            if headers.count(header) > 1:
+                raise ValueError(f"{excel_path} contains duplicate {header} columns.")
+            if header in headers:
+                columns[field] = headers.index(header) + 1
+            else:
+                columns[field] = ws.max_column + 1
+                ws.cell(1, columns[field], header).font = Font(bold=True)
+                added_headers.append(header)
+
+        for row_idx in range(2, ws.max_row + 1):
+            child_link = ws.cell(row_idx, child_link_col).value
+            if not child_link or not isinstance(child_link, str):
+                continue
+            parsed = parse_slug(extract_slug(child_link))
+            for field, column in columns.items():
+                cell = ws.cell(row_idx, column)
+                if cell.value is None:
+                    cell.value = parsed.get(field, "")
+
+        wb.save(excel_path)
+    finally:
+        wb.close()
     print(f"Updated {excel_path} with parsed components")
-    print(f"Added columns: {', '.join(headers_to_add)}")
+    print(f"Added columns: {', '.join(added_headers)}")
     print(f"Excluded columns (marked as NotNeed): {', '.join([v for k, v in field_headers.items() if k not in include_fields])}")
 
 
 def main() -> int:
     """Update child_links.xlsx with parsed slug components."""
-    excel_file = Path(__file__).resolve().parent.parent / "child_links.xlsx"
+    excel_file = Path(__file__).resolve().parent.parent.parent / "Data_files" / "child_links.xlsx"
     
     if not excel_file.exists():
         print(f"File not found: {excel_file}")

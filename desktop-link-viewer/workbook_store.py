@@ -53,20 +53,20 @@ def move_lock(directory: Path) -> Iterator[None]:
 def move_to_trash(source_path: Path, trash_path: Path, item: LinkItem) -> list[LinkItem]:
     """Move exactly one unchanged row, staging both files and rolling back write failures."""
     if source_path.resolve() == trash_path.resolve():
-        raise ValueError("Important and Trash must be different workbooks.")
+        raise ValueError("Source and destination must be different workbooks.")
     if source_path.suffix.lower() != ".xlsx" or trash_path.suffix.lower() != ".xlsx":
         raise ValueError("Moving items requires two .xlsx workbooks.")
     try:
         with move_lock(source_path.parent), ExitStack() as resources:
             source_bytes = source_path.read_bytes()
             if not item.source_digest or hashlib.sha256(source_bytes).hexdigest() != item.source_digest:
-                raise ValueError("Important.xlsx has changed. Reload File before deleting this item.")
+                raise ValueError(f"{source_path.name} has changed. Reload File before moving this item.")
             trash_bytes = trash_path.read_bytes() if trash_path.exists() else None
             source_stream = resources.enter_context(BytesIO(source_bytes))
             source = openpyxl.load_workbook(source_stream)
             resources.callback(source.close)
             if not source.worksheets:
-                raise ValueError("Important.xlsx must contain a worksheet.")
+                raise ValueError(f"{source_path.name} must contain a worksheet.")
             source_sheet = source.worksheets[0]
             headers = workbook_headers(source_sheet)
             if item.row_number < 2 or item.row_number > source_sheet.max_row:
@@ -78,7 +78,7 @@ def move_to_trash(source_path: Path, trash_path: Path, item: LinkItem) -> list[L
                 target = openpyxl.Workbook()
             resources.callback(target.close)
             if not target.worksheets:
-                raise ValueError("Trash.xlsx must contain a worksheet.")
+                raise ValueError(f"{trash_path.name} must contain a worksheet.")
             target_sheet = target.worksheets[0]
             if trash_bytes is None:
                 target_sheet.title = "Properties"
@@ -139,7 +139,8 @@ def move_to_trash(source_path: Path, trash_path: Path, item: LinkItem) -> list[L
                             os.replace(original_trash, trash_path)
                     except OSError as rollback_error:
                         raise ValueError(
-                            "The item was copied to Trash but could not be removed from Important. "
+                            f"The item was copied to {trash_path.name} but could not be removed from "
+                            f"{source_path.name}. "
                             "Check both workbooks before retrying; the source row is still present."
                         ) from rollback_error
                     raise ValueError(

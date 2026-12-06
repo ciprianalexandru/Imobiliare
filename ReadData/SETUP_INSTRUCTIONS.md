@@ -1,194 +1,63 @@
-# Property Viewer Setup & Usage Instructions
-
-## Current Status
-✅ **Application is fully functional!**
-
-Both servers are running and all features are working:
-- Property Viewer HTML interface
-- API Server for saving properties
-- Save to Important.xlsx
-- Save to Trash.xlsx
-
-## What This App Does
-
-The **Imobiliare Reader** application:
-
-1. **Reads Links from Input** - Extracts child links from `input.txt`
-2. **Parses Property IDs** - Extracts IDs from child links using the template in `child_link_parse_template.txt`
-3. **Extracts Property Details** - Collects property information (city, region, rooms, description)
-4. **Saves to Excel** - Outputs all data to `child_links.xlsx`
-   - Extraction skips listings whose ID already exists in either `Trash.xlsx`
-     or `Important.xlsx`. Both files are in the sibling `Data_files` folder.
-   - IDs are checked before writing the output. A missing workbook has no
-     exclusions; a missing data folder or unreadable or invalid workbook
-     stops the export rather than ignoring exclusions.
-   - Extraction still rewrites `child_links.xlsx`; it does not append.
-5. **Provides HTML Viewer** - Interactive property viewer with:
-   - Property navigation (Previous/Next)
-   - Property details display
-   - Child link loading in iframe
-   - Save to Important list (creates `Important.xlsx`)
-   - Save to Trash list (creates `Trash.xlsx`)
-
-## Running the Application
+# Property collection and desktop viewer
 
 Run commands from the project root.
-Use the PowerShell launchers below; they locate an installed Python 3 even when
-the Microsoft Store `python` alias is selected.
 
-### Workflow folders
+## Setup
 
-- `collection`: scraping scripts, input, configuration, parsing templates,
-  extraction tests and reports. Its separate `main.py` export writes
-  `collection/proprietati.xlsx`.
-- `viewer`: HTML pages, HTML generators, the save server, viewer tests,
-  and viewer documentation.
-- `C:\Own\Imobiliare\Imobiliare\Data_files`: `Important.xlsx` and `Trash.xlsx`.
-- Shared files remain in the root: `child_links.xlsx`,
-  `child_links_backup.xlsx`, `requirements.txt`, and cross-workflow guides.
+The parsing workflow requires Python 3, Microsoft Edge and the dependencies in
+`ReadData\requirements.txt`. Set up both desktop environments using the
+instructions in `desktop-collection\README.md` and `desktop-link-viewer\README.md`.
 
-### Collect and prepare listings
+## Collect and parse listings
+
+Put one search URL per line in `Data_files\input.txt`. Put excluded location
+substrings, one per line, in `Data_files\filter_city.txt`. Filtering checks
+decoded child URLs, ignoring case and accents; an empty file disables filtering.
+Matches are moved to Trash. Existing child, Important and Trash IDs are skipped.
+
+Close Excel and other property apps before running:
 
 ```powershell
-.\collection\run.ps1
+.\property_viewer.ps1 -Parse
 ```
 
-Input URLs are in `collection/input.txt`. The collection scripts and viewer
-server resolve workbook locations independently of the terminal directory.
-The `Data_files` directory must exist alongside the project folder. Restart an
-already-running property saver server after changing workbook locations.
+The workflow in `ReadData\parsing` extracts and parses child links into
+`Data_files\child_links.xlsx`, preserving existing rows. A missing
+filter file, invalid exclusion workbook or failed search page stops collection.
+If the collected sheet is completely empty, its headers are initialized when
+collection saves results; a nonempty sheet without the required headers is rejected.
+If interrupted during workbook replacement, inspect Trash and the collected
+workbook before retrying.
+
 Optional description extraction uses
-`py -3 collection\extract_descriptions_v2.py`; its current implementation
-requires an existing `Description` column in `child_links.xlsx`.
+`py -3 ReadData\collection\extract_descriptions_v2.py`; it requires an existing
+`Description` column in `child_links.xlsx`.
 
-### Run the collection and viewer
+To remove already-saved IDs from the existing collected workbook, close Excel
+and the desktop apps, back up the workbook if needed, and run:
 
-1. To collect listings and regenerate the viewer data, open PowerShell in the
-   `collection` folder and run:
-
-   ```powershell
-   .\run.ps1
-   ```
-
-   This overwrites `child_links.xlsx`.
-
-2. From the workspace root (`C:\Own\Imobiliare`), start the viewer:
-
-   ```powershell
-   .\property_viewer.ps1
-   ```
-
-   The launcher first runs collection, which **overwrites `child_links.xlsx`**;
-   close Excel beforehand. It then starts the Angular link viewer at
-   `http://127.0.0.1:4200/`, the property viewer, and the Python desktop link
-   viewer. Both web viewers open in the browser. Install Node.js and the link
-   viewer's dependencies (`npm install` in `link-viewer`) and set up the desktop
-   viewer's `.venv` as described in `desktop-link-viewer\README.md` first.
-   Ports 4200 and 4318 must be free.
-   Keep the launcher window open; press Enter to stop services it started.
-   Close the desktop viewer separately so its workbook operations can finish.
-   The property viewer is served at `http://127.0.0.1:8080/property_viewer.html`.
-   An existing server serving the project root is also supported at
-   `/viewer/property_viewer.html`.
-   If your execution policy blocks scripts, use your organization's approved
-   method rather than weakening the policy.
-
-## Features
-
-### Property Viewer Interface (property_viewer.html)
-
-**Navigation:**
-- Use **Previous/Next** buttons to navigate through properties
-- Use **Arrow Keys** (← →) for keyboard navigation
-- **Go to Row** - Jump to a specific row number
-
-**Actions:**
-- **Star Important** - Save property to `Important.xlsx`
-- **Trash Delete** - Save property to `Trash.xlsx`
-- **Open in New Tab** - Open the property link in a new browser tab
-- **Copy Link** - Copy the property URL to clipboard
-- **Reload** - Reload the iframe view
-
-### Sidebar Information
-Shows all property details:
-- Property Row number
-- Property ID
-- Property Type
-- City
-- Region
-- Number of Rooms
-- Description
-- Child Link
-- Status (Accessible/Blocked by CAPTCHA)
-
-## Important Files
-
-| File | Purpose |
-|------|---------|
-| `collection/input.txt` | Source links to scrape |
-| `child_links.xlsx` | Main output with all properties |
-| `..\Data_files\Important.xlsx` | Properties marked as important |
-| `..\Data_files\Trash.xlsx` | Properties marked for deletion |
-| `viewer/property_viewer.html` | Interactive viewer |
-| `viewer/important_viewer.html` | Important properties viewer |
-| `viewer/property_saver_server.py` | API server for saving |
-| `collection/child_link_parse_template.txt` | Template for parsing property IDs |
-
-## API Endpoints
-
-The property saver server exposes:
-
-### Health Check
-```
-GET http://127.0.0.1:5000/health
-Response: {"status":"ok"}
+```powershell
+py -3 ReadData\collection\remove_saved_child_links.py
 ```
 
-### Save Property
-```
-POST http://127.0.0.1:5000/save
-Content-Type: application/json
+The cleanup requires all three workbooks and leaves Important and Trash
+unchanged. ID formulas must be replaced with values first.
 
-Body: {
-  "filename": "Important.xlsx" | "Trash.xlsx",
-  "child_link": "https://...",
-  "id": "123456789"
-}
+## Run the desktop apps
 
-Response: {"success": true, "message": "Saved to Important.xlsx"}
+```powershell
+.\property_viewer.ps1
 ```
 
-## Troubleshooting
+This opens the desktop collection app and desktop link viewer without starting
+collection. Close each desktop app separately. See their README files for
+features, requirements and troubleshooting.
 
-### Buttons Appear Disabled
-1. Make sure `property_saver_server.py` is running on port 5000
-2. Try refreshing the browser page
-3. Check browser console for error messages
+## Files
 
-### CORS Errors
-The application is configured with proper CORS headers. If you still see CORS errors:
-1. Ensure you're accessing the HTML via `http://127.0.0.1:8080` (not `file://`)
-2. Restart both servers
-
-### Properties Not Saving
-1. Check that `property_saver_server.py` is running
-2. Verify the port 5000 is not blocked by firewall
-3. Check the browser console for detailed error messages
-
-## Configuration
-
-### Port Numbers
-- **API Server**: 5000 (edit `API_URL` in HTML if changed)
-- **HTTP Server**: 8080 (can be changed with `py -3 -m http.server <PORT>`)
-
-### Modify API URL
-If running server on different host/port, update this line in `property_viewer.html`:
-```javascript
-const API_URL = 'http://127.0.0.1:5000'; // Change this URL
-```
-
-## Author Notes
-✅ All features are tested and working correctly
-✅ CORS is properly configured
-✅ Both save to Important.xlsx and Trash.xlsx work
-✅ Error handling is in place for failed saves
+- `Data_files\input.txt`: search URLs.
+- `Data_files\filter_city.txt`: excluded URL substrings.
+- `Data_files\child_links.xlsx`: collected listings.
+- `Data_files\Important.xlsx` and `Data_files\Trash.xlsx`: categorized listings.
+- `ReadData\parsing\child_link_parse_template`: parsing field configuration.
+- `ReadData\collection`: shared scraping scripts and optional description extraction.

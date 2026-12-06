@@ -91,7 +91,7 @@ def extract_description_playwright(url):
 
 def main():
     """Main function to extract descriptions and add to Excel"""
-    excel_file = Path(__file__).resolve().parent.parent / 'child_links.xlsx'
+    excel_file = Path(__file__).resolve().parent.parent.parent / 'Data_files' / 'child_links.xlsx'
     
     # Load workbook
     wb = openpyxl.load_workbook(excel_file)
