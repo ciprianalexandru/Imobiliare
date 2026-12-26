@@ -287,7 +287,7 @@ class DesktopTests(unittest.TestCase):
             self.window.previous_button, self.window.next_button, self.window.delete_button,
             self.window.back_button,
             self.window.forward_button, self.window.refresh_button, self.window.stop_button,
-            self.window.external_button,
+            self.window.external_button, self.window.other_app_button,
         )
         for width in (1280, 600):
             with self.subTest(width=width):
@@ -308,6 +308,23 @@ class DesktopTests(unittest.TestCase):
                     viewport, self.window.external_button.rect().center()
                 )
                 self.assertTrue(viewport.rect().contains(center))
+
+    def test_other_app_switch_closes_only_after_successful_launch(self) -> None:
+        app_path = self.window.other_app_path.resolve()
+        python = app_path.parent / ".venv" / "Scripts" / "python.exe"
+        with patch("app.QProcess") as process, patch.object(self.window, "close") as close:
+            process.startDetached.return_value = (True, 123)
+            self.window.other_app_button.click()
+            process.startDetached.assert_called_once_with(
+                str(python), [str(app_path)], str(app_path.parent)
+            )
+            close.assert_called_once_with()
+
+        with patch("app.QProcess") as process, patch.object(self.window, "close") as close:
+            process.startDetached.return_value = (False, 0)
+            self.window.open_other_app()
+            close.assert_not_called()
+            self.assertIn("Could not start", self.window.message.text())
 
     def test_browser_blocks_local_navigation(self) -> None:
         """Prevent website navigation from reaching local files or OS protocol handlers."""

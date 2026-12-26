@@ -120,6 +120,18 @@ class DesktopTests(unittest.TestCase):
                     )
                     self.assertTrue(viewport.rect().contains(center))
 
+    def test_other_app_switch_targets_link_viewer(self):
+        app_path = (desktop.VIEWER_DIR / "app.py").resolve()
+        python = app_path.parent / ".venv" / "Scripts" / "python.exe"
+        with patch("app.QProcess") as process, \
+                patch.object(self.window, "close") as close:
+            process.startDetached.return_value = (True, 123)
+            self.window.other_app_button.click()
+            process.startDetached.assert_called_once_with(
+                str(python), [str(app_path)], str(app_path.parent)
+            )
+            close.assert_called_once_with()
+
     def test_source_editor_toggle_preserves_unsaved_text(self):
         self.window.show()
         self.application.processEvents()

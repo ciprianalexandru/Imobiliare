@@ -14,9 +14,8 @@ desktop-collection\.venv\Scripts\python.exe -m pip install -r desktop-collection
 desktop-collection\.venv\Scripts\python.exe desktop-collection\app.py
 ```
 
-Alternatively, after setting up both desktop virtual environments, run
-`.\property_viewer.ps1` from the repository root. It starts both desktop apps
-without running collection. Close the apps separately.
+Alternatively, run `.\property_viewer.ps1` from the repository root to start the
+collection app. Use **Open Link Viewer** to switch to the standalone viewer.
 
 ## Use
 
@@ -53,7 +52,9 @@ without running collection. Close the apps separately.
   where extraction fails.
 - Browse collected, Important, or Trash workbooks; navigate and inspect links in
   the embedded browser, copy links, or jump to a spreadsheet row. The existing
-  viewer also supports opening other files.
+  viewer also supports opening other files. **Open Link Viewer** switches to the
+  standalone link viewer and closes the collection app after it starts. Both apps
+  need their setup virtual environments for switching.
   Collection and property controls share one row; scroll horizontally when the
   window is too narrow to show them all.
   **Important** and **Trash** move a collected item immediately, without a

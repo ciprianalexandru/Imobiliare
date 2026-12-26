@@ -13,22 +13,9 @@ if ($Parse) {
     exit $LASTEXITCODE
 }
 
-$desktopDir = Join-Path $PSScriptRoot 'desktop-link-viewer'
-$desktopPython = Join-Path $desktopDir '.venv\Scripts\python.exe'
-$desktopApp = Join-Path $desktopDir 'app.py'
-$desktopStart = Join-Path $desktopDir 'start.ps1'
 $collectionDesktopDir = Join-Path $PSScriptRoot 'desktop-collection'
 $collectionDesktopPython = Join-Path $collectionDesktopDir '.venv\Scripts\python.exe'
 $collectionDesktopApp = Join-Path $collectionDesktopDir 'app.py'
-if (-not (Test-Path -LiteralPath $desktopPython -PathType Leaf)) {
-    throw "Desktop viewer virtual environment is missing. Follow the setup instructions in $desktopDir\README.md."
-}
-if (-not (Test-Path -LiteralPath $desktopApp -PathType Leaf)) {
-    throw "Desktop viewer application not found: $desktopApp"
-}
-if (-not (Test-Path -LiteralPath $desktopStart -PathType Leaf)) {
-    throw "Desktop viewer start script not found: $desktopStart"
-}
 if (-not (Test-Path -LiteralPath $collectionDesktopPython -PathType Leaf)) {
     throw "Desktop collection virtual environment is missing. Follow the setup instructions in $collectionDesktopDir\README.md."
 }
@@ -36,16 +23,9 @@ if (-not (Test-Path -LiteralPath $collectionDesktopApp -PathType Leaf)) {
     throw "Desktop collection application not found: $collectionDesktopApp"
 }
 
-$powershell = Get-Command powershell.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1
-$desktopArguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $desktopStart
-$desktopProcess = Start-Process -FilePath $powershell.Source -ArgumentList $desktopArguments -WorkingDirectory $desktopDir -PassThru
-if ($desktopProcess.WaitForExit(3000)) {
-    throw "Desktop viewer exited during startup (exit code $($desktopProcess.ExitCode)). Run $desktopDir\start.ps1 to see its errors."
-}
-Write-Host 'Desktop viewer started. Close its window separately when finished.'
 $collectionDesktopArguments = '"{0}"' -f $collectionDesktopApp
 $collectionDesktopProcess = Start-Process -FilePath $collectionDesktopPython -ArgumentList $collectionDesktopArguments -WorkingDirectory $collectionDesktopDir -PassThru
 if ($collectionDesktopProcess.WaitForExit(3000)) {
     throw "Desktop collection exited during startup (exit code $($collectionDesktopProcess.ExitCode)). Run $collectionDesktopApp to see its errors."
 }
-Write-Host 'Desktop collection started. Close its window separately when finished.'
+Write-Host 'Desktop collection started. Use Open Link Viewer to switch apps.'

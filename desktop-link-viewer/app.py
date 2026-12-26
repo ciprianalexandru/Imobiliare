@@ -6,7 +6,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QThread, QTimer, Qt, QUrl, Signal
+from PySide6.QtCore import QProcess, QThread, QTimer, Qt, QUrl, Signal
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
@@ -88,12 +88,16 @@ class LinkViewer(QMainWindow):
     def __init__(
         self, config_path: Path = DEFAULT_CONFIG, *,
         important_path: Path = IMPORTANT_FILE, trash_path: Path = TRASH_FILE,
+        other_app_path: Path | None = None, other_app_name: str = "Collection App",
     ) -> None:
         """Build keyboard-accessible native controls and a private browser profile."""
         super().__init__()
         self.config_path = config_path
         self.important_path = important_path
         self.trash_path = trash_path
+        self.other_app_path = other_app_path or (
+            Path(__file__).resolve().parents[1] / "desktop-collection" / "app.py"
+        )
         self.items: list[LinkItem] = []
         self.index = 0
         self.file_path: Path | None = None
@@ -122,10 +126,12 @@ class LinkViewer(QMainWindow):
         self.refresh_button = self.button("&Refresh Page", self.refresh_page, "F5")
         self.stop_button = self.button("&Stop", self.stop_page, "Esc")
         self.external_button = self.button("Open Item in &System Browser", self.open_external)
+        self.other_app_button = self.button(f"Open {other_app_name}", self.open_other_app)
         for button in (
             self.open_button, self.config_button, self.reload_file_button,
             self.previous_button, self.next_button, self.delete_button, self.back_button,
             self.forward_button, self.refresh_button, self.stop_button, self.external_button,
+            self.other_app_button,
         ):
             buttons.addWidget(button)
         buttons.addStretch()
@@ -351,6 +357,7 @@ class LinkViewer(QMainWindow):
         """Keep navigation boundaries and loading/empty states consistent."""
         loading = self.worker is not None
         self.open_button.setEnabled(not loading)
+        self.other_app_button.setEnabled(not loading)
         self.config_button.setEnabled(not loading)
         self.reload_file_button.setEnabled(not loading and self.file_path is not None)
         self.previous_button.setEnabled(not loading and self.index > 0)
@@ -415,6 +422,25 @@ class LinkViewer(QMainWindow):
         """Open only a validated spreadsheet URL through the operating system."""
         if self.current_url is not None and not QDesktopServices.openUrl(QUrl(self.current_url)):
             self.show_message("Could not open your system browser.")
+
+    def open_other_app(self) -> None:
+        """Start the other desktop app with its own environment before closing this window."""
+        app_path = Path(self.other_app_path).resolve()
+        python = app_path.parent / ".venv" / "Scripts" / "python.exe"
+        if not app_path.is_file():
+            self.show_message(f"Cannot switch apps: application not found at {app_path}.")
+            return
+        if not python.is_file():
+            self.show_message(
+                f"Cannot switch apps: virtual environment not found at {python}. "
+                "Follow the target app's setup instructions."
+            )
+            return
+        started, _ = QProcess.startDetached(str(python), [str(app_path)], str(app_path.parent))
+        if not started:
+            self.show_message(f"Could not start {app_path.name}.")
+            return
+        self.close()
 
     def open_popup(self, request: QWebEngineNewWindowRequest) -> None:
         """Keep user-initiated popup links inside the app; reject unsolicited popups."""

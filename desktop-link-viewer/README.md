@@ -62,6 +62,8 @@ If PowerShell script execution is restricted, launch Python directly:
   original spreadsheet URL, which you can select and copy; there is no duplicate
   browser-address field.
 - **Open Item in System Browser** opens the original item outside the app if needed.
+- **Open Collection App** starts the collection app using its own virtual environment,
+  then closes the viewer. If launch fails, the viewer stays open and reports the error.
 - Invalid addresses and file/page failures are reported in the window. A failed
   file replacement preserves the previous items; fix the input and retry.
 - Spreadsheet parsing runs in a worker thread. Wait for parsing to finish before

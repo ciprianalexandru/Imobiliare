@@ -41,7 +41,10 @@ class CollectionWindow(LinkViewer):
     def __init__(self):
         self.process = None
         self.steps = []
-        super().__init__(important_path=IMPORTANT_FILE, trash_path=TRASH_FILE)
+        super().__init__(
+            important_path=IMPORTANT_FILE, trash_path=TRASH_FILE,
+            other_app_path=VIEWER_DIR / "app.py", other_app_name="Link Viewer",
+        )
         self.setWindowTitle("desktop-collection")
         self.delete_button.setToolTip("Move the selected collected or Important row to Trash.xlsx")
 
@@ -351,6 +354,7 @@ class CollectionWindow(LinkViewer):
         if not hasattr(self, "star_button"):
             return
         busy = self.process is not None or self.worker is not None
+        self.other_app_button.setEnabled(not busy)
         is_child = self.file_path is not None and self.file_path.resolve() == CHILD_FILE.resolve()
         for button in (self.save_input_button, self.extract_button, self.description_button, self.child_button,
                        self.important_button, self.trash_button):
