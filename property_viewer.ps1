@@ -29,3 +29,4 @@ if ($collectionDesktopProcess.WaitForExit(3000)) {
     throw "Desktop collection exited during startup (exit code $($collectionDesktopProcess.ExitCode)). Run $collectionDesktopApp to see its errors."
 }
 Write-Host 'Desktop collection started. Use Open Link Viewer to switch apps.'
+#test
