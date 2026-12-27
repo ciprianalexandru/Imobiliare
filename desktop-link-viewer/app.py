@@ -2,15 +2,22 @@
 """Native Qt desktop link viewer with an isolated, embedded Chromium browser."""
 
 import argparse
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
+
+if sys.platform == "win32":
+    chromium_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").split()
+    if "--disable-gpu" not in chromium_flags:
+        chromium_flags.append("--disable-gpu")
+        os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = " ".join(chromium_flags)
 
 from PySide6.QtCore import QProcess, QThread, QTimer, Qt, QUrl, Signal
 from PySide6.QtGui import QCloseEvent, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow,
-    QMessageBox, QProgressBar, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QMessageBox, QProgressBar, QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget,
 )
 from PySide6.QtWebEngineCore import (
     QWebEngineDownloadRequest, QWebEngineLoadingInfo, QWebEngineNewWindowRequest, QWebEnginePage,
@@ -127,6 +134,16 @@ class LinkViewer(QMainWindow):
         self.stop_button = self.button("&Stop", self.stop_page, "Esc")
         self.external_button = self.button("Open Item in &System Browser", self.open_external)
         self.other_app_button = self.button(f"Open {other_app_name}", self.open_other_app)
+        self.zoom_label = QLabel("&Zoom:")
+        self.zoom_spin = QSpinBox()
+        self.zoom_spin.setRange(25, 500)
+        self.zoom_spin.setSingleStep(10)
+        self.zoom_spin.setSuffix("%")
+        self.zoom_spin.setValue(100)
+        self.zoom_spin.setAccessibleName("Browser zoom percentage")
+        self.zoom_label.setBuddy(self.zoom_spin)
+        self.zoom_spin.setToolTip("Set embedded browser zoom from 25% to 500%")
+        self.zoom_spin.valueChanged.connect(self.set_browser_zoom)
         for button in (
             self.open_button, self.config_button, self.reload_file_button,
             self.previous_button, self.next_button, self.delete_button, self.back_button,
@@ -134,6 +151,8 @@ class LinkViewer(QMainWindow):
             self.other_app_button,
         ):
             buttons.addWidget(button)
+        buttons.addWidget(self.zoom_label)
+        buttons.addWidget(self.zoom_spin)
         buttons.addStretch()
         self.button_scroll = QScrollArea()
         self.button_scroll.setAccessibleName("File, item navigation and browser controls")
@@ -205,6 +224,7 @@ class LinkViewer(QMainWindow):
         self.browser = QWebEngineView()
         self.browser.setAccessibleName("Embedded website")
         self.browser.setPage(self.page)
+        self.set_browser_zoom(self.zoom_spin.value())
         self.browser.urlChanged.connect(self.update_controls)
         self.page.loadingChanged.connect(self.loading_changed)
         layout.addWidget(self.browser, 1)
@@ -226,6 +246,10 @@ class LinkViewer(QMainWindow):
         """Expose errors as plain text in both the central status and native status bar."""
         self.message.setText(message)
         self.statusBar().showMessage(message)
+
+    def set_browser_zoom(self, percentage: int) -> None:
+        """Apply the desktop zoom percentage to the embedded browser."""
+        self.browser.setZoomFactor(percentage / 100)
 
     def choose_file(self) -> None:
         """Let the user explicitly choose a read-only spreadsheet input."""
